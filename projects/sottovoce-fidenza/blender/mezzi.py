@@ -4,7 +4,7 @@ Every handlebar carries its grips where the bicycle has them, moved by `grip` (s
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 from bike import curve, solid, CHROME, BRASS, TAN, RUBBER
-from life import person, forward
+from life import forward
 BLUE = 0x5f8794; IVORY = 0xe6dcc2; DARK = 0x24272a; GREEN = 0x1d3f2f; RUST = 0xa8492c; X = Vector((1, 0, 0))
 def skin(m, sh, col, lay, vox=.012, n=2600, it=6): V, F = solid(sh, vox, n, it); m.add([tuple(v) for v in V], F, col, lay, smooth=True)
 def round_wheel(name, r, w, hub, spokes=0, col=CHROME):
@@ -56,7 +56,7 @@ def kick():
     wh = round_wheel('kick_wheel', .11, .020, .040); return [finish(fr, others=[ft], reach=.2, ground=False), finish(ft, others=[fr], reach=.2, ground=False), finish(wh, reach=.05, ground=False)], dict(rear=[0, R[2], -R[1]], front=[0, F_[2], -F_[1]], pivot=[0, K[2], -K[1]], axis=[0, round(ax.z, 5), round(-ax.y, 5)], grip=[0, -.045, -.06])
 # ---------------------------------------------------------------- jetpack: two bottles, brass, leather straps
 def jet():
-    p = Mesh('jet_pack')
+    p = Mesh('jet_pack'); p.part = 15                                                # rigid on the back: it does not bend with the hips
     for s in (-1, 1):
         c = (s * .108, -.245, 0); p.lathe([(.030, .955), (.070, .985), (.088, 1.03), (.090, 1.06), (.090, 1.36), (.080, 1.41), (.050, 1.445), (.018, 1.455), (.016, 1.48), (.001, 1.482)], 22, GREEN, 'enamel', c); [p.lathe([(.0905, z), (.0935, z + .004), (.0935, z + .020), (.0905, z + .024)], 22, BRASS, 'chrome', c) for z in (1.07, 1.325)]
         p.lathe([(.024, .965), (.020, .945), (.030, .905), (.046, .872), (.043, .872), (.022, .92)], 20, BRASS, 'chrome', c); p.tube(curve([(s * .108, -.245, 1.475), (s * .07, -.26, 1.50), (0, -.265, 1.47)], 5), .009, BRASS, 'chrome', 8)
@@ -68,6 +68,6 @@ def jet():
     for s in (-1, 1): a.tube(curve([(s * .235, -.10, 1.0), (s * .285, .02, .995), (s * .2895, .15, .997), (s * .285, .30, 1.008)], 6), .012, CHROME, 'chrome', 9); a.tube([(s * .2855, .295, 1.0125), (s * .287, .22, 1.005), (s * .2895, .15, .997)], [.0165, .0178, .0165], TAN, 'leather', 14); a.sphere((s * .2852, .308, 1.013), .015, RUST, 'enamel', 10, 6)
     return [finish(p, reach=.25, ground=False), finish(a, reach=.1, ground=False)], dict(grip=[0, -.10, -.12], nozzles=[[-.108, .87, .245], [.108, .87, .245]])
 if __name__ == '__main__':
-    M, xm = moped(); K, xk = kick(); J, xj = jet(); hero = person('hero', 0, 0x3b4048, 0x4a3226, 0x4a3224, scarf=0xb5823c, build=1.0, fine=2.4)
+    M, xm = moped(); K, xk = kick(); J, xj = jet(); from figures import hero
     h = Mesh('helmet'); h.lathe([(.108, 1.585), (.118, 1.60), (.126, 1.64), (.120, 1.70), (.096, 1.752), (.055, 1.782), (.001, 1.792)], 26, IVORY, 'enamel', (0, .012, 0)); h.lathe([(.100, 1.587), (.110, 1.60), (.117, 1.64), (.108, 1.70), (.001, 1.77)][::-1], 26, 0x2a241f, 'leather', (0, .012, 0)); h.lathe([(.1262, 1.634), (.1275, 1.638), (.1275, 1.652), (.1262, 1.656)], 26, RUST, 'enamel', (0, .012, 0)); h.tube(curve([(-.104, .01, 1.60), (-.07, -.01, 1.525), (0, -.02, 1.503), (.07, -.01, 1.525), (.104, .01, 1.60)], 5), .006, TAN, 'leather', 6)
-    save('mezzi', M + K + J + [hero, finish(forward(h), reach=.2, ground=False)], dict(moped=xm, kick=xk, jet=xj))
+    save('mezzi', M + K + J + [hero(), finish(forward(h), reach=.2, ground=False)], dict(moped=xm, kick=xk, jet=xj))

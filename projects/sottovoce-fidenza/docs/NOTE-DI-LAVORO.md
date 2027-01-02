@@ -36,6 +36,20 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
   Nessuna storia inventata deve parlare di loro.
 - Indirizzi di prova: `?m=jet&v=third`.
 
+## Persone e auto (non ancora pubblicate)
+
+- `blender/sculpt.py`: forme come campi di distanza, poi maglia ridotta e riportata sulla forma esatta; ombra e normali sono nei vertici.
+  Ogni modello ha la sua versione leggera `<nome>_far`, usata oltre 13 m (persone) e 18 m (auto).
+- Le giunture sono una sola regola, `limbs()` in `shade.js`, per passanti e figura: pesi secondo l'altezza a riposo. Se cambiano le
+  altezze in `figures.py` (anca .93, ginocchio .50, caviglia .08, spalla 1.37, gomito 1.11) vanno cambiate lì, in `body.js` e nei test.
+  La parte 15 (zaino, borsa, ombrello) segue il busto. `sole()` tiene a terra il piede più basso.
+- Codici di tinta nei vertici: 255 cappotto o vernice, 241 gambe, 242 pelle, 243 capelli, 244 secondo capo, 247 stop, 248 fari.
+  I colori di ciascuno vengono da `Life.dress()`.
+- Auto: una carrozzeria e una ruota sola, montata quattro volte da `mount()` al caricamento. Dietro i vetri non c'è geometria:
+  `inside()` nel fragment shader disegna sedili, volante e guidatore.
+- La mappa delle ombre va preparata nel costruttore di `engine.js` anche quando non serve: senza, chi apre il gioco di notte o con
+  la pioggia vede solo il cielo.
+
 ## Stato al 24 dicembre 2026
 
 Versione 0.1.0 online (LucaGandolfi77/portfolio#30). Versione 0.2.0 pronta sul ramo `claude/sottovoce-mezzi`, da pubblicare

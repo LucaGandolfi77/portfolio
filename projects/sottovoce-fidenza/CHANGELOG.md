@@ -6,9 +6,19 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Added
 
+- Dodici figure nuove per i passanti, scolpite con volto, mani, capelli e pieghe degli abiti: dal ragazzo alla nonna, vestite secondo stagione e tempo, con ombrelli e impermeabili sotto la pioggia.
+- Sei forme di auto inventate e senza marca: cittadina, utilitaria, berlina, familiare, rialzata e furgone, con abitacolo visibile dai vetri, guidatore, ruote che girano e sterzano, luci di stop e fari che di notte illuminano la strada.
+
 ### Changed
 
+- Figura in terza persona rifatta; ginocchia, gomiti e fianchi si piegano senza stacchi.
+- Chi pedala muove davvero i pedali e le ruote.
+- La prima visita scarica circa 0,8 MB in più.
+
 ### Fixed
+
+- Auto e treno avevano le superfici rovesciate: si vedeva attraverso le fiancate.
+- Aprendo il gioco di notte o con la pioggia si vedeva solo il cielo: ora la città appare subito.
 
 ## [0.2.0] - 2026-12-24
 

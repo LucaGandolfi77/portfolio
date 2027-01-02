@@ -36,37 +36,24 @@ def things():
     save('things', out)
 
 def forward(m):
-    """Turns a figure modelled facing -y to face +y, the way it moves in the game (-z there), keeping left and right."""
+    """Turns a thing modelled facing -y to face +y, the way it moves in the game (-z there), keeping left and right."""
     m.v = [Vector((v.x, -v.y, v.z)) for v in m.v]
     for f in m.f: f['i'] = tuple(f['i'])[::-1]; f['uv'] = list(f['uv'])[::-1] if f['uv'] else f['uv']
     return m
-def person(name, coat, legs, shoes, hair, skirt=0.0, hat=None, bag=None, pose='walk', scarf=None, build=1.0, fine=1.0):
-    """Parts: 0 trunk and head, 1/2 thighs, 3/4 shins, 5/6 upper arms, 7/8 forearms. Pivots are fixed: see js/render/people.js."""
-    m = Mesh(name); k = build; SK = 0xc08c6e; body = [((s * .045, 0, .86 if not skirt else .95), (s * .035, 0, 1.12), .118 * k, .100 * k) for s in (-1, 1)] + [((s * .035, 0, 1.12), (s * .055, 0, 1.33), .100 * k, .112 * k) for s in (-1, 1)] + [((-.135 * k, .005, 1.385), (.135 * k, .005, 1.385), .062, .062), ((0, .005, 1.40), (0, 0, 1.45), .075, .058)]; low = [((-.05, 0, .93), (.05, 0, .93), .105 * k, .105 * k)]
-    if skirt: body += [((s * .045, 0, .98), (s * .075, .0, .98 - skirt), .118 * k, .135 * k) for s in (-1, 1)]
-    def blob(sh, col, lay, vox=.022, n=420, part=0, tint=False): V, F = solid(sh, vox / fine ** .5, int(n * fine), 3); m.part = part; m.tint = tint; m.add([tuple(v) for v in V], F, (128, 128, 128) if tint else col, lay, smooth=True); m.part = 0; m.tint = False
-    blob(body, coat, 'leather', .026, 520, 0, True)
-    if not skirt: blob(low, legs, 'leather', .03, 160)
-    blob([((0, 0, 1.44), (0, -.01, 1.50), .052, .05), ((0, -.012, 1.585), (0, -.008, 1.655), .064, .082), ((0, -.082, 1.60), (0, -.094, 1.592), .012, .013), ((0, -.045, 1.545), (0, -.05, 1.555), .042, .044), ((-.080, .008, 1.61), (.080, .008, 1.61), .016, .016)], SK, 'skin', .013, 520)
-    for s in (-1, 1):   # a face, just enough of one
-        m.sphere((s * .030, -.0755, 1.628), .0125, 0xe8e0d6, 'leather', 8, 6); m.sphere((s * .030, -.0835, 1.628), .0068, 0x2a201b, 'leather', 6, 5); m.tube([(s * .016, -.0875, 1.647), (s * .031, -.0865, 1.652), (s * .046, -.0745, 1.647)], .0035, 0x4a3426 if hair != 0xb9b4ab else 0x9a948a, 'leather', 4)
-    m.tube([(-.020, -.0835, 1.566), (0, -.0915, 1.563), (.020, -.0835, 1.566)], .0045, 0x9a5548, 'skin', 5)
-    if hair is not None: blob([((0, .018, 1.655), (0, .016, 1.678), .084, .080), ((0, .045, 1.565), (0, .036, 1.64), .052, .074)] + ([((0, .06, 1.46), (0, .055, 1.6), .065, .08)] if skirt or name == 'woman' else []), hair, 'leather', .018, 260)
-    if hat: m.lathe([(.145, 1.692), (.14, 1.702), (.092, 1.708), (.086, 1.775), (.055, 1.79), (.001, 1.785)], 14, hat, 'leather', (0, .005, 0))
-    if scarf: m.tube([(.085 * math.cos(2 * pi * i / 12), -.005 + .08 * math.sin(2 * pi * i / 12), 1.455 + .01 * math.sin(i)) for i in range(12)], .034, scarf, 'leather', 6, close=True)
-    for s, th, sh, ua, fa in ((-1, 1, 3, 5, 7), (1, 2, 4, 6, 8)):
-        blob([((s * .085, 0, .93), (s * .09, 0, .50), .082 * k, .055)], legs, 'leather', .022, 200, th); blob([((s * .09, 0, .50), (s * .09, .01, .10), .053, .036)], legs if skirt < .3 else 0x3c3634, 'leather', .018, 170, sh); blob([((s * .09, .035, .045), (s * .092, -.13, .035), .040, .034)], shoes, 'leather', .015, 130, sh)
-        blob([((s * .19 * k, 0, 1.37), (s * .225 * k, .015, 1.11), .056, .045)], coat, 'leather', .018, 170, ua, True); blob([((s * .225 * k, .015, 1.11), (s * .235 * k, -.02, .90), .043, .034)], coat, 'leather', .016, 140, fa, True); blob([((s * .235 * k, -.025, .87), (s * .235 * k, -.045, .80), .032, .024)], SK, 'skin', .012, 110, fa)
-    if bag: m.part = 7; m.box(-.30, -.18, -.16, .12, .48, .72, bag, 'leather', True); m.tube([(-.24, -.10, .72), (-.236, -.02, .82), (-.24, .06, .72)], .008, bag, 'leather', 4); m.part = 0
-    return finish(forward(m), reach=.35, ground=False, rays=16)
+HERE = os.path.dirname(os.path.abspath(__file__))
 def people():
-    out = [person('man', 0, 0x3b3f49, 0x2e2622, 0x3a2c22), person('woman', 0, 0x2f3038, 0x4a3328, 0x5a3a24, skirt=.38, bag=0x7a4b2c, build=.92), person('elder', 0, 0x5a5348, 0x2e2622, 0xb9b4ab, hat=0x5d5648, build=1.04), person('girl', 0, 0x4a5f7a, 0xd9d4c8, 0x8a5a34, build=.86, scarf=0xc9a24a)]
+    """Everybody is sculpted in figures.py; here they meet their umbrella and bicycle and go into one file."""
+    from figures import CAST; from sculpt import spread
+    spread(os.path.join(HERE, 'figures.py'), [*CAST, 'umbrella'], 'people', lambda got: save('people', [a for n in [*CAST, 'umbrella'] for a in got[n]] + [bicycle()], dict(hip=.93, knee=.50, shoulder=1.37, elbow=1.11, ankle=.08, bike=dict(axle=[-.54, .54, .335, 0], hub=.35, crank=[.29, .08]))))
+def bicycle():
     # the simpler bicycle everybody else rides
     m = Mesh('bike'); X = Vector((1, 0, 0)); C = 0x7d8488
-    for y in (-.54, .54): m.tube([(0, y + .335 * math.cos(2 * pi * i / 22), .35 + .335 * math.sin(2 * pi * i / 22)) for i in range(22)], .017, 0x1f1f20, 'leather', 5, close=True); m.lathe([(.318, -.010), (.300, 0), (.318, .010)], 22, C, 'chrome', (0, y, .35), axis=X); [m.tube([(0, y, .35), (0, y + .30 * math.cos(2 * pi * i / 10), .35 + .30 * math.sin(2 * pi * i / 10))], .003, C, 'chrome', 3, caps=False) for i in range(10)]
-    m.tint = True; T = lambda a, b, r=.015: m.tube([a, b], r, (128, 128, 128), 'enamel', 7); T((0, .30, .93), (0, .347, .785), .018); T((0, .345, .80), (0, -.08, .29)); T((0, .30, .88), (0, -.14, .47)); T((0, -.08, .29), (0, -.285, .86)); [T((s * .01, -.09, .29), (s * .055, -.54, .35), .009) for s in (-1, 1)]; [T((s * .01, -.27, .78), (s * .055, -.54, .35), .008) for s in (-1, 1)]; [T((s * .02, .35, .77), (s * .055, .54, .35), .010) for s in (-1, 1)]; m.tint = False
-    m.tube(curve([(-.28, .08, 1.08), (-.26, .24, 1.10), (0, .31, 1.09), (.26, .24, 1.10), (.28, .08, 1.08)], 4), .011, C, 'chrome', 6); T2 = m.tube([(0, .295, .93), (0, .31, 1.09)], .011, C, 'chrome', 6); m.box(-.085, .085, -.46, -.26, .925, .96, 0x4a3324, 'leather', True); m.box(-.03, .03, -.27, -.14, .925, .95, 0x4a3324, 'leather', True); m.box(-.16, .16, .37, .60, .80, 1.0, 0xb08a55, 'fabric', True)
-    [m.tube([(s * .06, -.08, .29), (s * .09, -.08 + s * .12, .29 - s * .12)], .009, C, 'chrome', 5) for s in (-1, 1)]; out.append(finish(m, reach=.3, ground=False, rays=14)); save('people', out, dict(hip=.93, knee=.50, shoulder=1.37, elbow=1.11))
+    for y in (-.54, .54): m.part = 1 if y > 0 else 3; m.tube([(0, y + .335 * math.cos(2 * pi * i / 22), .35 + .335 * math.sin(2 * pi * i / 22)) for i in range(22)], .017, 0x1f1f20, 'leather', 5, close=True); m.lathe([(.318, -.010), (.300, 0), (.318, .010)], 22, C, 'chrome', (0, y, .35), axis=X); [m.tube([(0, y, .35), (0, y + .30 * math.cos(2 * pi * i / 10), .35 + .30 * math.sin(2 * pi * i / 10))], .003, C, 'chrome', 3, caps=False) for i in range(10)]
+    m.part = 0; m.tint = True; T = lambda a, b, r=.015: m.tube([a, b], r, (128, 128, 128), 'enamel', 7); T((0, .30, .93), (0, .347, .785), .018); T((0, .345, .80), (0, -.08, .29)); T((0, .30, .88), (0, -.14, .47)); T((0, -.08, .29), (0, -.285, .86)); [T((s * .01, -.09, .29), (s * .055, -.54, .35), .009) for s in (-1, 1)]; [T((s * .01, -.27, .78), (s * .055, -.54, .35), .008) for s in (-1, 1)]; [T((s * .02, .35, .77), (s * .055, .54, .35), .010) for s in (-1, 1)]; m.tint = False
+    m.tube(curve([(-.28, .08, 1.08), (-.26, .24, 1.10), (0, .31, 1.09), (.26, .24, 1.10), (.28, .08, 1.08)], 4), .011, C, 'chrome', 6); T2 = m.tube([(0, .295, .93), (0, .31, 1.09)], .011, C, 'chrome', 6); m.box(-.085, .085, -.46, -.26, .925, .96, 0x4a3324, 'leather', True); m.box(-.03, .03, -.27, -.14, .925, .95, 0x4a3324, 'leather', True); m.box(-.15, .15, .39, .58, .81, .985, 0x6e4c2c, 'leather', True); [m.box(-.155 - e, .155 + e, .385 - e, .585 + e, z, z + .014, 0x94703f, 'leather') for z, e in ((.83, 0), (.87, .002), (.91, .004), (.95, .006), (.985, .010))]
+    m.part = 5                                                                      # cranks and pedals: the left one is up when the phase is 0
+    for s in (-1, 1): top = .29 - s * .17; m.tube([(s * .058, -.08, .29), (s * .082, -.08, top)], .009, C, 'chrome', 5); m.box(min(s * .088, s * .165), max(s * .088, s * .165), -.125, -.035, top - .010, top + .010, 0x1f1f20, 'leather', True)
+    m.lathe([(.075, -.004), (.085, 0), (.075, .004)], 18, C, 'chrome', (.05, -.08, .29), axis=X); m.part = 0; return finish(m, reach=.3, ground=False, rays=14)
 
 def trees():
     out = []; rnd = random.Random(11)
@@ -112,33 +99,15 @@ def loft(m, stations, col, zones=None, close=True):
     w = len(L[0])
     for r in range(len(L) - 1):
         for k in range(w - 1):
-            kk = k if k < n - 1 else w - 2 - k; c, lay, t = zones((L[r][0][1] + L[r + 1][0][1]) / 2, kk); m.tint = t; m.add([L[r][k], L[r][k + 1], L[r + 1][k + 1], L[r + 1][k]], [(0, 1, 2, 3)][::1], (128, 128, 128) if t else c, lay, smooth=lay == 'enamel' and t)
-    for e, o in ((0, 1), (-1, -1)): m.tint = True; q = L[e]; m.add(q, [tuple(range(w))[::-o]], (110, 110, 110), 'enamel')
+            kk = k if k < n - 1 else w - 2 - k; c, lay, t = zones((L[r][0][1] + L[r + 1][0][1]) / 2, kk); m.tint = t; m.add([L[r][k], L[r][k + 1], L[r + 1][k + 1], L[r + 1][k]], [(3, 2, 1, 0)], (128, 128, 128) if t else c, lay, smooth=lay == 'enamel' and t)
+    for e, o in ((0, 1), (-1, -1)): m.tint = True; q = L[e]; m.add(q, [tuple(range(w))[::o]], (110, 110, 110), 'enamel')
     m.tint = False
-def car(name, L, W, H, keys, ws, wr=.31):
-    """keys: [(t along the length 0 back … 1 front, half width, belt height, roof height, roof half width)]"""
-    m = Mesh(name); K = keys; ys = sorted(set([k[0] for k in K] + [i / 30 for i in range(31)])); st = []
-    f = lambda t, j: next((a[j] + (b[j] - a[j]) * (lambda u: u * u * (3 - 2 * u))((t - a[0]) / (b[0] - a[0])) for a, b in zip(K, K[1:]) if a[0] <= t <= b[0]), K[-1][j])
-    for t in ys: hw, bz, rz, rw = (f(t, j) for j in (1, 2, 3, 4)); y = (t - .5) * L; st.append((y, [(hw * .90, .24), (hw * .985, .34), (hw, .52), (hw * .985, bz - .05), (hw * .95, bz), (rw + (hw * .95 - rw) * .12, max(bz + .005, rz - .07)), (rw * .86, rz - .012), (0, rz)]))
-    glass = lambda y, k: f(y / L + .5, 3) - f(y / L + .5, 2) > .20
-    def zones(y, k):
-        t = y / L + .5; hi = f(t, 3) - f(t, 2); slope = abs(f(min(1, t + .02), 3) - f(max(0, t - .02), 3)) / (.04 * L)
-        if k == 4 and hi > .20 and not any(abs(t - p) < .008 for p in keys_pillars): return 0x161b20, 'enamel', False
-        if k in (5, 6) and slope > .28 and hi > .10: return 0x161b20, 'enamel', False
-        if k == 0: return 0x2a2c2e, 'dark', False
-        return 0, 'enamel', True
-    keys_pillars = ws[2:]; loft(m, st, 0, zones); X = Vector((1, 0, 0))
-    for wy in ws[:2]:
-        for s in (-1, 1):
-            hw = f(wy, 1); y = (wy - .5) * L; o = Vector((s, 0, 0)); m.add([(s * (hw + .004), y + (wr + .06) * math.cos(2 * pi * i / 18), max(.2, wr + (wr + .06) * math.sin(2 * pi * i / 18))) for i in range(18)], [tuple(range(18)) if s > 0 else tuple(range(17, -1, -1))], 0x101112, 'dark'); m.lathe([(wr * .3, .015), (wr * .62, .02), (wr * .66, .035), (wr * .95, .03), (wr, 0), (wr, -.16)], 18, 0x1a1b1c, 'leather', (s * (hw - .005), y, wr), axis=o); m.lathe([(.001, .03), (wr * .6, .028), (wr * .64, .038)], 12, 0xa8adb1, 'chrome', (s * (hw - .005), y, wr), axis=o)
-    hw0, hw1 = f(.99, 1), f(.01, 1); zf = f(.985, 2)
-    for s in (-1, 1): m.glow = 248; m.box(min(s * hw1 * .6, s * hw1 * .92), max(s * hw1 * .6, s * hw1 * .92), L / 2 - .05, L / 2 + .012, .58, .70, 0xe8edf0, 'enamel', True); m.glow = 247; m.box(min(s * hw1 * .72, s * hw1 * .95), max(s * hw1 * .72, s * hw1 * .95), -L / 2 - .012, -L / 2 + .05, .68, .84, 0xa01d1a, 'enamel', True); m.glow = 0; m.tint = True; m.box(min(s * W * .5, s * (W * .5 + .16)), max(s * W * .5, s * (W * .5 + .16)), L * ws[-1] - L / 2 + .05, L * ws[-1] - L / 2 + .16, .95, 1.07, (128, 128, 128), 'enamel', True); m.tint = False
-    for y, d in ((L / 2, 1), (-L / 2, -1)): m.box(-.26, .26, min(y, y + d * .015), max(y, y + d * .015), .42, .53, 0xd9d9d4, 'dark', True); m.box(-hw1 * .55, hw1 * .55, min(y, y + d * .008), max(y, y + d * .008), .28, .38, 0x222426, 'dark', True)
-    return finish(m, reach=.5, rays=16, crease=50)
 def traffic():
-    out = [car('small', 3.65, 1.62, 1.48, [(0, .70, .80, .92, .55), (.02, .74, .86, 1.10, .56), (.13, .80, .90, 1.44, .58), (.40, .81, .90, 1.48, .60), (.58, .81, .89, 1.42, .58), (.76, .80, .88, .95, .60), (.93, .76, .80, .84, .60), (1, .66, .66, .70, .5)], [.17, .83, .13, .36, .60, .70]),
-           car('saloon', 4.45, 1.78, 1.44, [(0, .76, .84, .90, .60), (.03, .82, .90, 1.0, .60), (.12, .87, .93, 1.28, .60), (.30, .89, .93, 1.44, .62), (.52, .89, .92, 1.40, .60), (.70, .88, .91, .98, .66), (.93, .83, .80, .86, .66), (1, .70, .64, .70, .5)], [.18, .82, .12, .34, .54, .66]),
-           car('van', 4.7, 1.85, 2.0, [(0, .86, 1.10, 1.90, .78), (.02, .90, 1.12, 1.98, .80), (.30, .92, 1.12, 2.0, .82), (.62, .92, 1.10, 1.95, .80), (.80, .91, 1.06, 1.16, .74), (.95, .86, .94, 1.0, .72), (1, .74, .70, .78, .6)], [.17, .83, .02, .10, .20, .30, .40, .50, .64, .74], .34)]
+    from cars import KEYS; from sculpt import spread
+    def pack(got): save('traffic', [a for n in [*KEYS, 'wheel_alloy', 'wheel_steel'] for a in got[n][0]] + train(), {n: {k: [float(x) for x in v] if isinstance(v, list) else v for k, v in got[n][1].items()} for n in KEYS})
+    spread(os.path.join(HERE, 'cars.py'), [*KEYS, 'wheel_alloy', 'wheel_steel'], 'traffic', pack)
+def train():
+    out = []
     # regional train: one coach and one cab car, invented livery
     for nm, cab in (('coach', False), ('cab', True)):
         m = Mesh(nm); L = 25.0; st = []; N = 26
@@ -152,7 +121,7 @@ def traffic():
         loft(m, st, 0, zones); [m.box(-1.2, 1.2, y - 1.3, y + 1.3, .12, .8, 0x26282a, 'dark', True) for y in (-8.5, 8.5)]; m.box(-.9, .9, -4, 4, .35, .8, 0x303335, 'dark', True); m.box(-.8, .8, -5, 3, 3.88, 4.15, 0x9aa09f, 'sheet')
         if cab: m.glow = 248; [m.box(s * .75 - .14, s * .75 + .14, 12.35, 12.52, 1.15, 1.32, 0xf0f2f0, 'enamel', True) for s in (-1, 1)]; m.glow = 0
         out.append(finish(m, reach=1.2, rays=12))
-    m = Mesh('mast'); m.box(-.13, .13, -.13, .13, 0, 7.6, 0x8d938f, 'sheet'); m.tube([(0, 0, 6.9), (0, -3.0, 6.6)], .04, 0x8d938f, 'enamel', 5); m.tube([(0, 0, 7.5), (0, -2.8, 6.65)], .02, 0x8d938f, 'enamel', 4); m.tube([(0, 0, 5.7), (0, -3.0, 5.6)], .03, 0x8d938f, 'enamel', 5); m.box(-.4, .4, -.4, .4, 0, .3, GREYST, 'trim'); out.append(finish(m, reach=.5)); save('traffic', out)
+    m = Mesh('mast'); m.box(-.13, .13, -.13, .13, 0, 7.6, 0x8d938f, 'sheet'); m.tube([(0, 0, 6.9), (0, -3.0, 6.6)], .04, 0x8d938f, 'enamel', 5); m.tube([(0, 0, 7.5), (0, -2.8, 6.65)], .02, 0x8d938f, 'enamel', 4); m.tube([(0, 0, 5.7), (0, -3.0, 5.6)], .03, 0x8d938f, 'enamel', 5); m.box(-.4, .4, -.4, .4, 0, .3, GREYST, 'trim'); out.append(finish(m, reach=.5)); return out
 if __name__ == '__main__':
     ALL = dict(things=things, people=people, trees=trees, traffic=traffic); want = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     for k in want or ALL: ALL[k]()

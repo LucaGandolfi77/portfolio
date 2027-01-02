@@ -4,6 +4,7 @@
  */
 import { SURF, CAR_KINDS } from './world.js';
 import { track, pointAt } from './auto.js';
+import { carKind } from './life.js';
 import { readVenues } from '../data/venues.js';
 const rng = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 export const yawTo = (nx, nz) => Math.atan2(nx, nz);          // turns the model's front (+z) towards nx, nz
@@ -40,7 +41,7 @@ export function furnish(w) {
   /* bollards where the stone begins */
   for (const n of w.nodes) { const es = n.e.map((i) => w.edges[i]), c = es.find((e) => e.r.centre && e.r.w > 4), o = es.find((e) => !e.r.centre && CAR_KINDS.has(e.r.k)); if (!c || !o) continue; const t = track(c.p), f = Math.hypot(c.p[0] - n.x, c.p[1] - n.z) < 1, p = pointAt(t, f ? 3 : c.len - 3); for (const d of [-2.6, 2.6]) { const x = p.x - p.dz * d, z = p.z + p.dx * d; if (free(x, z, 0.4) && !near(x, z, 1)) { add('bollard', x, z); solid(x, z, 0.09); take(x, z); } } }
   /* parked cars: in car parks along their long side, and beside wide enough streets */
-  const paint = [[0.52, 0.53, 0.54], [0.62, 0.62, 0.6], [0.16, 0.17, 0.19], [0.24, 0.3, 0.4], [0.42, 0.14, 0.12], [0.55, 0.5, 0.4], [0.3, 0.36, 0.3], [0.68, 0.67, 0.64]], car = (x, z, yaw) => { const q = r(), k = q < 0.5 ? 'small' : q < 0.88 ? 'saloon' : 'van'; add(k, x, z, yaw, { c: paint[Math.floor(r() * paint.length)] }); const s = Math.sin(yaw), c = Math.cos(yaw); for (const d of [-1.15, 0, 1.15]) solid(x + s * d, z + c * d, 0.88); take(x, z); };
+  const paint = [[0.52, 0.53, 0.54], [0.62, 0.62, 0.6], [0.16, 0.17, 0.19], [0.24, 0.3, 0.4], [0.42, 0.14, 0.12], [0.55, 0.5, 0.4], [0.3, 0.36, 0.3], [0.68, 0.67, 0.64]], car = (x, z, yaw) => { const q = r(), k = carKind(q); add(k, x, z, yaw, { c: paint[Math.floor(r() * paint.length)] }); const s = Math.sin(yaw), c = Math.cos(yaw); for (const d of [-1.15, 0, 1.15]) solid(x + s * d, z + c * d, 0.88); take(x, z); };
   for (const [k, p] of w.town.a) {
     if (k !== 'parking') continue; const q = p.map((v) => v / 10), n = q.length; let bl = 0, u = [1, 0], ox = 0, oz = 0; for (let i = 0; i < n; i += 2) { const dx = q[(i + 2) % n] - q[i], dz = q[(i + 3) % n] - q[i + 1], l = Math.hypot(dx, dz); if (l > bl) { bl = l; u = [dx / l, dz / l]; ox = q[i]; oz = q[i + 1]; } } if (bl < 8) continue;
     const inside = (x, z) => { let c = false; for (let i = 0, j = n - 2; i < n; j = i, i += 2) if ((q[i + 1] > z) !== (q[j + 1] > z) && x < (q[j] - q[i]) * (z - q[i + 1]) / (q[j + 1] - q[i + 1]) + q[i]) c = !c; return c; }, sg = inside(ox + u[0] * bl / 2 - u[1] * 1, oz + u[1] * bl / 2 + u[0]) ? 1 : -1, v = [-u[1] * sg, u[0] * sg];

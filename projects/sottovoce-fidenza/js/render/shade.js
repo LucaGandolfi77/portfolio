@@ -9,7 +9,7 @@ export const U = {
   uGrid: { value: null }, uShade: { value: null }, uLamp: { value: null }, uSurf: { value: null }, uWall: { value: null }, uGround: { value: null },
   uRegion: { value: new Vector4(R.x0, R.z0, 1 / (R.x1 - R.x0), 1 / (R.z1 - R.z0)) },
   uLeaf: { value: null }, uLeafA: { value: new Vector3(0.3, 0.4, 0.15) }, uLeafB: { value: new Vector3(0.4, 0.5, 0.2) }, uLeafK: { value: 1 },
-  uShMap: { value: null }, uShMat: { value: new Matrix4() }, uShOn: { value: 1 }, uShC: { value: new Vector3() }, uShR: { value: 40 }, uShTex: { value: new Vector2(1 / 2048, 1 / 2048) }, uDark: { value: new Color(0, 0, 0) }, uBeam: { value: new Vector4(0, 0, 0, 0) }, uPL: { value: new Vector4() }, uPR: { value: new Vector4() }, uPB: { value: new Vector4() }, uBeamD: { value: new Vector3(0, 0, -1) },
+  uShMap: { value: null }, uShMat: { value: new Matrix4() }, uShOn: { value: 1 }, uShC: { value: new Vector3() }, uShR: { value: 40 }, uShTex: { value: new Vector2(1 / 2048, 1 / 2048) }, uDark: { value: new Color(0, 0, 0) }, uBeam: { value: new Vector4(0, 0, 0, 0) }, uPL: { value: new Vector4() }, uPR: { value: new Vector4() }, uPB: { value: new Vector4() }, uPF: { value: 0.55 }, uBeamD: { value: new Vector3(0, 0, -1) },
 };
 export const LIGHT = /* glsl */`
 precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
@@ -44,25 +44,51 @@ in vec4 aCol; in vec4 aDat; out vec3 vP; out vec3 vN; out vec2 vUv; out vec4 vC;
 #ifdef INST
 in vec4 aPos; in vec4 aTint; uniform float uTime;
 #endif
-#ifdef HERO
-uniform vec4 uPL,uPR,uPB;   /* the traveller seen from outside: joints computed in body.js */
+#if defined(HERO)||defined(PEOPLE)||defined(CAR)
 void rx(inout vec3 p,inout vec3 n,vec2 o,float a){ float c=cos(a),s=sin(a); vec2 q=p.yz-o; p.yz=o+vec2(q.x*c-q.y*s,q.x*s+q.y*c); n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c); }
-void pose(inout vec3 p,inout vec3 n,int part){ bool l=(part&1)==1; vec4 q=l?uPL:uPR; vec2 H=vec2(.93,0.); if(part>=5)p.x+=(l?-1.:1.)*uPB.w*clamp((1.37-p.y)/.5,0.,1.);
-  if(part>=7)rx(p,n,vec2(1.11,0.),q.w); if(part>=5)rx(p,n,vec2(1.37,0.),q.z); if(part==3||part==4)rx(p,n,vec2(.50,0.),-q.y); if(part>=1&&part<=4)rx(p,n,H,q.x); if(part==0&&p.y<.86){} else if(part==0||part>=5)rx(p,n,H,-uPB.x); p.yz+=uPB.yz; }
+void ry(inout vec3 p,inout vec3 n,vec2 o,float a){ float c=cos(a),s=sin(a); vec2 q=p.xz-o; p.xz=o+vec2(q.x*c+q.y*s,-q.x*s+q.y*c); n.xz=vec2(n.x*c+n.z*s,-n.x*s+n.z*c); }
+#endif
+#if defined(HERO)||defined(PEOPLE)
+/* One skin over the joints: how far each corner follows the next bone depends on its height at rest. Hips .93, knees .50, ankles .08, shoulders 1.37, elbows 1.11.
+   Below the waist cloth follows the leg on its side; between the legs (and across a skirt) it takes something from both. Part 15 is carried on the back. */
+void limbs(inout vec3 p,inout vec3 n,int part,vec4 L,vec4 R,float flat_,float lean){ vec3 r=p; bool left=part<9?(part&1)==1:r.x<0.; vec4 q=left?L:R; const vec2 H=vec2(.93,0.);
+  if(part>=5&&part<9){ rx(p,n,vec2(1.11,.010),q.w*smoothstep(1.165,1.055,r.y)); rx(p,n,vec2(1.37,0.),q.z); rx(p,n,H,-lean); return; }
+  if(part==15){ rx(p,n,H,-lean); return; }
+  float side=smoothstep(-.11,.11,r.x), mid=part==0?1.:smoothstep(.70,.86,r.y)*(1.-smoothstep(.02,.10,abs(r.x))), hip=mix(q.x,mix(L.x,R.x,side),mid), w=smoothstep(1.,.80,r.y);
+  if(part>0){ rx(p,n,vec2(.08,.005),-(q.x-q.y)*flat_*smoothstep(.125,.07,r.y)); rx(p,n,vec2(.50,0.),-q.y*smoothstep(.575,.425,r.y)); }
+  rx(p,n,H,hip*w); rx(p,n,H,-lean*smoothstep(.86,1.02,r.y)); }
+#endif
+#ifdef HERO
+uniform vec4 uPL,uPR,uPB; uniform float uPF;   /* the traveller seen from outside: joints computed in body.js */
+void pose(inout vec3 p,inout vec3 n,int part){ if(part>=5&&part<9)p.x+=((part&1)==1?-1.:1.)*uPB.w*clamp((1.37-p.y)/.5,0.,1.); limbs(p,n,part,uPL,uPR,uPF,uPB.x); p.yz+=uPB.yz; }
 #endif
 #ifdef PEOPLE
-in vec4 aGo;   /* step phase, stride, pose (0 on foot, 1 sitting, 2 cycling), spare */
-void rx(inout vec3 p,inout vec3 n,vec2 o,float a){ float c=cos(a),s=sin(a); vec2 q=p.yz-o; p.yz=o+vec2(q.x*c-q.y*s,q.x*s+q.y*c); n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c); }
-void pose(inout vec3 p,inout vec3 n,int part){ float sd=(part&1)==1?-1.:1.; float ph=aGo.x+(sd>0.?3.14159:0.), am=aGo.y; float hip,knee,sh,el,lean=0.; vec2 H=vec2(.93,0.),K=vec2(.50,0.),S=vec2(1.37,0.),E=vec2(1.11,.012);
-  if(aGo.z<.5){ hip=sin(ph)*.46*am; knee=max(0.,sin(ph+1.6))*1.05*am+.04; sh=-sin(ph)*.42*am+(1.-am)*sd*.06; el=.22+.25*am+(aGo.w>.5&&sd>0.?1.25+.25*sin(uTime*1.7+aGo.x):0.); if(aGo.w>.5&&sd>0.)sh+=.35; lean=.03*am; }
-  else if(aGo.z<1.5){ hip=1.45; knee=1.42; sh=.45+.1*sin(uTime*.6+aGo.x*3.+sd); el=1.05+.22*sin(uTime*.8+aGo.x*5.+sd*2.); lean=-.05; }
-  else { hip=1.02+.40*sin(ph); knee=1.22+.52*sin(ph+1.05); sh=.92; el=.30; lean=.22; }
-  if(part>=7)rx(p,n,E,el); if(part>=5)rx(p,n,S,sh); if(part==3||part==4)rx(p,n,K,-knee); if(part>=1&&part<=4)rx(p,n,H,hip); if(part==0&&p.y<.9){} else if(part==0||part>=5)rx(p,n,H,-lean);
-  if(aGo.z>.5&&aGo.z<1.5)p.y-=.44; if(aGo.z>1.5){p.y+=.045;p.z+=.32;} p.y+=aGo.z<.5?abs(cos(aGo.x))*.028*am:0.; }
+const vec3 SKIN[6]=vec3[](vec3(.855,.680,.580),vec3(.815,.625,.510),vec3(.765,.575,.455),vec3(.680,.490,.370),vec3(.520,.355,.260),vec3(.360,.240,.180));
+in vec4 aGo;    /* step phase, stride, pose (0 on foot, 1 sitting, 2 cycling), hands (1 waves, 2 holds an umbrella) */
+in vec4 aAlt;   /* colours of trousers, hair and second garment, packed; then skin (whole part) and build (the rest) */
+vec3 unpack(float v){ return vec3(mod(v,256.),mod(floor(v/256.),256.),floor(v/65536.))/255.; }
+float sole(vec4 q,float k){ float a=q.x-q.y,f=a*(1.-k); return -.43*cos(q.x)-.42*cos(a)-.08*cos(f)+min(.17*sin(f),-.075*sin(f)); }
+vec4 limb(float sd){ float ph=aGo.x+(sd>0.?3.14159:0.), am=aGo.y, t=uTime+aAlt.w*40.; float hip,knee,sh,el;
+  if(aGo.z<.5){ hip=sin(ph)*.46*am; knee=max(0.,sin(ph+1.6))*1.05*am+.04; sh=-sin(ph)*.40*am+(1.-am)*sd*.05; el=.24+.20*am-.16*sin(ph)*am; if(sd>0.){ if(aGo.w>1.5){ sh=-.06+.02*sin(aGo.x*2.); el=1.94; } else if(aGo.w>.5){ sh+=.35; el+=1.25+.25*sin(t*1.7); } } return vec4(hip,knee,sh,el); }
+  if(aGo.z<1.5){ float sip=smoothstep(.90,.985,sin(t*.23+aGo.x))*step(0.,sd), talk=.5+.5*sin(t*.9+sd*1.3); return vec4(1.45,1.42,mix(mix(.285,-.10,step(.5,fract(aGo.x*7.3))*step(sd,0.)),.72,sip)+.05*talk,mix(1.39,2.20,sip)+.10*talk); }
+  else { hip=.981+.408*sin(ph+1.095)+.039*sin(ph*2.+.35); knee=1.439+.611*sin(ph+1.843); } return vec4(hip,knee,.341,1.266); }
+void pose(inout vec3 p,inout vec3 n,int part){ vec4 L=limb(-1.),R=limb(1.); float am=aGo.y,y0=p.y; bool walk=aGo.z<.5,sit=!walk&&aGo.z<1.5; float k=walk?.55:1.,lean=walk?.035*am:sit?-.05:.20+.01*sin(aGo.x*2.);
+  float tw=walk?.11*sin(aGo.x)*am:0.; if(aGo.w>1.5)tw*=.3; float look=.22*sin(uTime*.37+aAlt.w*50.)*sin(uTime*.23+aAlt.w*90.); if(!walk&&!sit)look*=.3; p.xz*=.95+.11*fract(aAlt.w*7.);
+  if(part==0&&y0>1.45)ry(p,n,vec2(0.,.012),look*smoothstep(1.47,1.56,y0)-tw*.7*smoothstep(1.47,1.56,y0)); if(!walk&&!sit&&part>=5&&part<9)p.x+=((part&1)==1?-1.:1.)*.065*clamp((1.37-y0)/.5,0.,1.);
+  limbs(p,n,part,L,R,k,lean); if(part==0||part>=5)ry(p,n,vec2(0.),tw*(part==0?smoothstep(.98,1.28,y0):1.));
+  if(sit)p.y-=.38; else if(!walk){ p.y+=.045; p.z+=.32; } else p.y-=.93+min(sole(L,k),sole(R,k)); }   /* on foot the lower sole always touches the ground */
+#endif
+#ifdef CAR
+in vec4 aGo;   /* how far the wheels have turned, steering, lamps on, who is in (1 driver, 2 and braking); for bicycles the last one is the crank */
+uniform vec4 uAxle; uniform vec2 uCrank; out vec3 vQ; flat out vec3 vE; flat out vec2 vG;
+void roll(inout vec3 p,inout vec3 n,int k){ if(k==5){ rx(p,n,uCrank,-aGo.w); return; } if(k==0)return; vec2 o=vec2(uAxle.z,k<3?uAxle.x:uAxle.y); rx(p,n,o,-aGo.x); if(k<3)ry(p,n,vec2(k==1?-uAxle.w:uAxle.w,o.y),-aGo.y); }
 #endif
 void main(){ vec3 p=position; vec3 n=normal; vC=aCol; vD=aDat;
 #if defined(PEOPLE)||defined(HERO)
   pose(p,n,int(aDat.w*255.+.5));
+#endif
+#ifdef CAR
+  { int k=int(aDat.w*255.+.5); float g=aDat.z*255.; roll(p,n,k); vQ=p; vG=aGo.zw; if(aGo.z<.5&&g>246.5&&g<248.5)vD.z=0.; vec3 e=(cameraPosition-aPos.xyz)/aTint.w; float c=cos(aPos.w),s=sin(aPos.w); vE=vec3(e.x*c-e.z*s,e.y,e.x*s+e.z*c); }
 #endif
 #ifdef INST
   float c=cos(aPos.w),s=sin(aPos.w); p*=aTint.w; p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); n=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);
@@ -70,10 +96,25 @@ void main(){ vec3 p=position; vec3 n=normal; vC=aCol; vD=aDat;
   float sway=sin(uTime*1.1+aPos.x+aDat.w*40.)*.035+sin(uTime*2.7+aDat.w*90.)*.02; p.xz+=sway*vec2(1.,.6)*smoothstep(1.,6.,p.y);
 #endif
   p+=aPos.xyz; if(aDat.z*255.>254.5) vC.rgb=aTint.rgb*aCol.rgb*2.;
+#ifdef PEOPLE
+  { int c=int(aDat.z*255.+.5); if(c==241)vC.rgb=unpack(aAlt.x)*aCol.rgb*2.; else if(c==243)vC.rgb=unpack(aAlt.y)*aCol.rgb*2.; else if(c==244)vC.rgb=unpack(aAlt.z)*aCol.rgb*2.; else if(c==242)vC.rgb=SKIN[int(clamp(floor(aAlt.w),0.,5.))]*aCol.rgb*2.; }
+#endif
 #endif
   vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*n); vUv=uv; gl_Position=projectionMatrix*viewMatrix*w; }`;
 export const WALL_FRAG = /* glsl */`${LIGHT}
 uniform sampler2DArray uWall; in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vC; flat in vec4 vD; out vec4 o;
+#ifdef CAR
+uniform vec4 uCab; uniform float uTop; in vec3 vQ; flat in vec3 vE; flat in vec2 vG;   /* uCab: front seats, rear seats, lower edge of the glass, half width */
+float egg(vec3 o,vec3 d,vec3 c,vec3 r,out vec3 n){ vec3 q=(o-c)/r,e=d/r; float a=dot(e,e),b=dot(q,e),k=b*b-a*(dot(q,q)-1.); if(k<0.)return 99.; float t=(-b-sqrt(k))/a; n=normalize((q+e*t)/r); return t>0.?t:99.; }
+/* Behind the glass there is no geometry: the eye's ray is followed here among seats, wheel and driver, and out of the far windows. */
+vec3 inside(vec3 o,vec3 d,vec3 w){ float y=uCab.z,t=99.,s; vec3 n,m=vec3(0,1,0),c=vec3(.030,.031,.034),amb=(uHor*.55+uBounce+uSunCol*.10)*.55; if(uNight>0.)amb+=texture(uLamp,(vP.xz-uRegion.xy)*uRegion.zw).rgb*uNight*.8; float h=d.x>0.?1.:-1.,k=min((h*uCab.w-o.x)/(abs(d.x)<1e-3?1e-3*h:d.x),d.y<0.?(y-.10-o.y)/d.y:(uTop-o.y)/max(d.y,1e-3)); vec3 q=o+d*k; bool out_=q.y>y+.03&&q.y<uTop-.05;
+  for(int i=0;i<2;i++){ float x=i==0?-.35:.35; s=egg(o,d,vec3(x,y-.12,uCab.x+.16),vec3(.23,.36,.085),n); if(s<t){t=s;m=n;c=vec3(.060,.058,.056);} s=egg(o,d,vec3(x,y+.27,uCab.x+.21),vec3(.125,.085,.05),n); if(s<t){t=s;m=n;c=vec3(.055,.054,.052);} }
+  if(uCab.y<9.){ s=egg(o,d,vec3(0.,y-.14,uCab.y+.18),vec3(.64,.32,.10),n); if(s<t){t=s;m=n;c=vec3(.055,.053,.051);} }
+  s=egg(o,d,vec3(0.,y-.13,uCab.x-.78),vec3(.72,.15,.26),n); if(s<t){t=s;m=n;c=vec3(.028);}
+  { vec3 r=vec3(-.35,y-.02,uCab.x-.40),f=normalize(vec3(0.,.45,.9)); s=dot(r-o,f)/dot(d,f); float a=length(o+d*s-r); if(s>0.&&s<t&&a>.155&&a<.19){t=s;m=f;c=vec3(.02);} }
+  if(vG.y>.5){ float u=fract(vD.y*13.7+vC.r*7.+vC.g*3.); s=egg(o,d,vec3(-.35,y-.20,uCab.x+.02),vec3(.215,.33,.13),n); if(s<t){t=s;m=n;c=mix(vec3(.10,.13,.20),vec3(.30,.24,.18),u);} s=egg(o,d,vec3(-.35,y+.235,uCab.x-.03),vec3(.078,.118,.098),n); if(s<t){t=s;m=n;c=n.z>.10||n.y>.55?vec3(.06,.04,.03):vec3(.50,.33,.25);} }
+  if(t<k||!out_)return c*amb*(.55+.9*max(m.y*.6+.4,0.))*2.; vec3 g=w.y>-.03?mix(uHor*.62,sky(w),smoothstep(.10,.35,w.y)):uBounce*.9; return g*.50; }
+#endif
 void main(){ int L=int(vD.x*255.+.5); vec3 gn=normalize(vN); vec4 t=texture(uWall,vec3(vUv,float(min(L,15)))); vec3 base=lin(vC.rgb); float d=distance(cameraPosition,vP); float ao=vC.a, gl=0., f0=.04; vec3 a=base;
   vec3 T=abs(gn.y)>.95?vec3(1,0,0):normalize(vec3(gn.z,0.,-gn.x)); vec3 B=cross(gn,T); vec2 nt=(t.yz-.5)*2.; float nk=1./(1.+d*.02); vec3 n=normalize(gn+(T*nt.x+B*nt.y)*nk);
   float lum=t.x*1.32; float seed=vD.y;
@@ -91,9 +132,22 @@ void main(){ int L=int(vD.x*255.+.5); vec3 gn=normalize(vN); vec4 t=texture(uWal
   else if(L==17){ a=vec3(.3); n=normalize(gn+(T*nt.x+B*nt.y)*.03); gl=.95; f0=.72; } /* chrome, brass */
   else if(L==18){ n=gn; a=base; float r=pow(1.-max(dot(gn,normalize(cameraPosition-vP)),0.),3.); a+=vec3(.20,.09,.06)*r*base; gl=.16; } /* skin */
   else if(L==19){ n=normalize(gn+(T*nt.x+B*nt.y)*.4); a=base*(.75+.5*t.x); gl=.22; }  /* leather, wool, rubber */
+  else if(L==20){ n=gn; a=base*(.95+.10*t.x); }                                     /* woven cloth */
+  else if(L==21){ float s=noise(vec2(vUv.x*42.,vUv.y*2.2))*.65+noise(vec2(vUv.x*97.,vUv.y*3.1))*.35; a=base*(.55+.85*s); n=normalize(gn+T*(s-.5)*.5/(1.+d*.15)); gl=.20; }   /* hair, combed along its strands */
+  else if(L==22){ n=gn; a=base*.95; gl=.88; f0=.055; }                               /* car paint under its clear coat */
+  else if(L==23){ n=gn; a=vec3(0.); gl=.97; f0=.045; }                                /* car glass */
+  else if(L==24){ n=gn; a=base; gl=.10; }                                             /* rubber, plastic */
   else { a=mix(base,base*vec3(.72,.66,.58),t.w)*lum; }
   if(uWet>0.&&L!=${W.hedge.i}){ float w=uWet*smoothstep(-.3,.6,gn.y+smoothstep(2.4,0.,vP.y)*.6); a*=1.-.38*w; gl=max(gl,w*.5*max(gn.y,.15)); }
-  vec3 c=lit(a,n,gn,vP,ao,gl,f0); float gw=vD.z*255.; if(gw>246.5&&gw<254.5)c+=base*(gw<247.5?1.2:gw<248.5?2.6:3.2)*uNight*2.; if(L==17)c*=mix(vec3(1.),base*1.15,.85)*mix(.55,1.,ao); o=vec4(tone(fog(c,vP)),1.); }`;
+  vec3 c=lit(a,n,gn,vP,ao,gl,f0); if(L==20){ float r=1.-max(dot(gn,normalize(cameraPosition-vP)),0.); c+=c*r*r*r*.55; }
+#ifdef CAR
+  if(L==23){ float r=pow(1.-max(dot(gn,normalize(cameraPosition-vP)),0.),5.); c+=(d<26.?inside(vQ,normalize(vQ-vE),normalize(vP-cameraPosition)):(uHor*.10+uBounce*.06))*(1.-r)*.82; } if(vD.z*255.>246.5&&vD.z*255.<247.5&&vG.y>1.5)c+=base*2.2;
+#endif
+  float gw=vD.z*255., lampK=uNight;
+#ifdef CAR
+  lampK=max(lampK,.10);   /* dipped lights by day too */
+#endif
+  if(gw>246.5&&gw<254.5)c+=base*(gw<247.5?1.2:gw<248.5?2.6:3.2)*lampK*2.; if(L==17)c*=mix(vec3(1.),base*1.15,.85)*mix(.55,1.,ao); o=vec4(tone(fog(c,vP)),1.); }`;
 
 const G = GROUND;
 export const GROUND_VERT = /* glsl */`
@@ -130,6 +184,9 @@ uniform sampler2D uLeaf; uniform vec3 uLeafA,uLeafB; uniform float uLeafK; in ve
 void main(){ vec4 t=texture(uLeaf,vUv); if(fract(vD.w*17.31)>uLeafK)discard; float d=distance(cameraPosition,vP); if(t.a<mix(.45,.25,clamp(d*.02,0.,1.)))discard; float k=fract(vD.w*7.7); vec3 a=lin(mix(uLeafA,uLeafB,k*k*.6+k*.4)*(.72+t.r*.5)*vC.r*1.9); vec3 n=normalize(vN); vec3 v=normalize(vP-cameraPosition);
   vec3 c=lit(a,n,n,vP,vC.a,0.,.04); float th=max(dot(v,uSun),0.); c+=a*uSunCol*(.16+.5*pow(th,3.))*vC.a*vC.a*max(0.,.35-dot(n,uSun)*.4)*shadowAt(vP+uSun*1.2,vec3(0.)); o=vec4(tone(fog(c,vP)),1.); }`;
 /* Shared by everything that moves or repeats: the same position code draws the picture and the shadow. */
+/* What the dipped lights of a car leave on the road: two overlapping fans, added to the picture. */
+export const BEAM_FRAG = /* glsl */`precision highp float; in vec3 vP; in vec2 vUv; uniform float uNight; out vec4 o;
+void main(){ float y=vUv.y, k=0.; for(int i=0;i<2;i++){ float x=vUv.x+(i==0?.62:-.62)*(1.-y*.3); k+=exp(-x*x/(.10+y*1.1)); } k*=smoothstep(0.,.03,y)*pow(1.-y,1.6)*smoothstep(110.,60.,distance(vP,cameraPosition)); o=vec4(vec3(.30,.27,.20)*k*uNight,1.); }`;
 export const DEPTH_VERT = WALL_VERT;
 export const DEPTH_FRAG = /* glsl */`precision highp float; in vec3 vP; in vec3 vN; in vec2 vUv; in vec4 vC; flat in vec4 vD;
 #ifdef LEAF

@@ -10,7 +10,7 @@ test.setTimeout(300_000);
 test.beforeEach(async ({ page }, info) => { if (info.project.name === 'chromium') await page.setViewportSize({ width: 800, height: 520 }); });
 const state = (page) => page.evaluate(() => sottovoce.s);
 async function open(page, query = '', gfx = 'low') {
-  if (!test.info().title.includes('postcard')) await lightGL(page);   // the postcard is a real picture: drawn in full
+  if (!/postcard|night/.test(test.info().title)) await lightGL(page);   // these are real pictures: drawn in full
   const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('response', (r) => r.url().includes('/sottovoce-fidenza/') && r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
   await page.addInitScript((g) => { if (!localStorage.getItem('sottovoce-fidenza:v1')) localStorage.setItem('sottovoce-fidenza:v1', JSON.stringify({ gfx: g })); }, gfx);
   await page.goto(APP + query); await expect(page.locator('body')).toHaveAttribute('data-ready', '1', { timeout: 120_000 }); return errors;
@@ -41,6 +41,10 @@ test('the map moves the bicycle, and a reload carries on from there', async ({ p
   const b = await page.locator('#mapC').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.42); await page.locator('#mCard .stamp').click(); await expect(page.locator('#mapV')).toBeHidden();
   await expect.poll(async () => page.evaluate(() => { const o = JSON.parse(localStorage.getItem('sottovoce-fidenza:v1')); return !!o.at && Math.hypot(o.at.x - sottovoce.s.x, o.at.z - sottovoce.s.z) < 3; }), { timeout: 60_000 }).toBe(true); const was = await state(page);
   await page.reload(); await expect(page.locator('body')).toHaveAttribute('data-ready', '1', { timeout: 120_000 }); const now = await state(page); expect(Math.hypot(now.x - was.x, now.z - was.z)).toBeLessThan(4); expect(errors).toEqual([]);
+});
+test('a visit that begins at night shows the town, not just the sky', async ({ page }) => {
+  await open(page, '?lang=it&p=garibaldi&s=autumn&t=night&w=clear'); await page.locator('#go').click(); await expect(page.locator('#hud')).toBeVisible();
+  expect(await page.evaluate(() => { const E = sottovoce.eng, gl = E.r.getContext(), b = sottovoce.bike; while (gl.getError()); E.render(b.x, b.z, b.h); return gl.getError(); })).toBe(0);   // a shadow map never prepared makes every wall an invalid draw
 });
 test('a guided ride goes by itself; seasons change', async ({ page }) => {
   const errors = await open(page, '?lang=it'); await page.locator('#go').click(); await page.locator('#bMap').click(); await page.locator('#mCard .list button').first().click(); const a = await state(page); expect(a.auto).toBe(true);

@@ -5,7 +5,7 @@ import { REGION as R } from '../data/region.js';
 import { U, WALL_VERT, WALL_FRAG, GROUND_VERT, GROUND_FRAG, DEPTH_VERT, DEPTH_FRAG } from './shade.js';
 const S = 80, NEVER = 9;
 export const wallMat = (o = {}) => new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: WALL_VERT, fragmentShader: o.frag || WALL_FRAG, defines: o.defines || {}, side: o.side ?? T.FrontSide });
-export const depthMat = (defines = {}, side = T.DoubleSide) => new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...U }, vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, defines, side });
+export const depthMat = (defines = {}, side = T.DoubleSide, uniforms = {}) => new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...U, ...uniforms }, vertexShader: DEPTH_VERT, fragmentShader: DEPTH_FRAG, defines, side });
 export function geometry(m) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new T.BufferAttribute(m.nor, 4, true)); g.setAttribute('uv', new T.BufferAttribute(m.uv, 2)); g.setAttribute('aCol', new T.BufferAttribute(m.col, 4, true)); g.setAttribute('aDat', new T.BufferAttribute(m.dat, 4, true)); g.setIndex(new T.BufferAttribute(m.idx, 1));
   if (m.box) { const [a, b, c, d, e, f] = m.box; g.boundingSphere = new T.Sphere(new T.Vector3((a + d) / 2, (b + e) / 2, (c + f) / 2), Math.hypot(d - a, e - b, f - c) / 2); } return g;

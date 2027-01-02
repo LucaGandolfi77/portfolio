@@ -11,8 +11,8 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TMP = os.environ.get('SOTTOVOCE_TMP', '/Volumes/PortableSSD/portfolio-fidenza-bici-tmp')
-NAMES = ['plaster', 'plasterOld', 'brick', 'ashlar', 'louvre', 'planks', 'coppi', 'roller', 'trim', 'window', 'shop', 'fabric', 'sheet', 'hedge', 'dark', 'flat', 'enamel', 'chrome', 'skin', 'leather']
-METRES = dict(plaster=2.6, plasterOld=3.2, brick=1.04, ashlar=2.4, louvre=1, planks=1, coppi=1.6, roller=1, trim=2, window=1, shop=1, fabric=1.6, sheet=2, hedge=1.6, dark=1, flat=3, enamel=1, chrome=1, skin=1, leather=0.3)
+NAMES = ['plaster', 'plasterOld', 'brick', 'ashlar', 'louvre', 'planks', 'coppi', 'roller', 'trim', 'window', 'shop', 'fabric', 'sheet', 'hedge', 'dark', 'flat', 'enamel', 'chrome', 'skin', 'leather', 'cloth', 'hair', 'paint', 'glass', 'rubber']
+METRES = dict(plaster=2.6, plasterOld=3.2, brick=1.04, ashlar=2.4, louvre=1, planks=1, coppi=1.6, roller=1, trim=2, window=1, shop=1, fabric=1.6, sheet=2, hedge=1.6, dark=1, flat=3, enamel=1, chrome=1, skin=1, leather=0.3, cloth=1, hair=1, paint=1, glass=1, rubber=1)
 pi = math.pi
 def rgb(h): return ((h >> 16) & 255, (h >> 8) & 255, h & 255)
 def mix(a, b, t): return tuple(p + (q - p) * t for p, q in zip(a, b))
