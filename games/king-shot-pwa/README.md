@@ -90,7 +90,8 @@ score of the day is kept. Streaks, daily bests and achievements live in
 
 ## Development
 
-No build step, no dependencies, no external assets. Serve the repository with
+No build step, no packages to install, no CDN. Three.js is vendored in `vendor/`
+and every model and texture is made by this repository. Serve the repository with
 any static server:
 
 ```sh
@@ -114,16 +115,46 @@ It checks the menu, oath start, drag-to-fire, draft, pause, result screen,
 daily, settings, service worker and offline reload, and writes the screenshots
 in `shots/`.
 
-Icons are rasterised from `icons/icon.svg` with sharp borrowed from
-`bucio/node_modules` (the PNGs are committed):
+It needs a browser with WebGL 2; without a GPU it falls back to the software
+renderer and takes about two minutes instead of half a minute.
+
+## Models and textures
+
+Everything in the world is a model built by the Python scripts in `blender/`.
+Nothing is downloaded or hand-edited, so the GLBs and textures can be rebuilt
+from scratch in about 70 seconds (made with Blender 5.3):
 
 ```sh
-node king-shot-pwa/scripts/gen-icons.mjs
+npm run models                     # everything
+npm run models -- castle scenery   # only some: characters castle scenery tiles
 ```
 
-The social card source is `scripts/og.html`; `og-cover.png` is a 1200x630
-headless Chrome capture of it. `scripts/og.html` is development-only and is not
-precached.
+Blender is taken from `$BLENDER`, the `PATH` or the usual install folders. The
+runtime only needs the committed `models/` and `textures/`.
+
+| Script | Output |
+| --- | --- |
+| `kit.py` | shared toolbox: shapes, sculpting, rigs and clips, ray-traced occlusion, Cycles baking, compact GLB export |
+| `build_characters.py` | king, bow, wall guard, slime, bat, cinder imp, stone brute and warlord (with its four headdresses), all rigged and animated; `characters_normal.webp` |
+| `build_castle.py` | wall segment, gatehouse, turret, banner and the castle of the title screen |
+| `build_scenery.py` | arrows, boulders, pickups, effects, reticle; hillside, mountains, moon, camp and plants of the four themes |
+| `build_tiles.py` | seamless stone and ground tiles, baked from real geometry |
+
+How it fits together:
+
+- Characters are modelled twice from the same description. The dense, sculpted
+  copy is baked in Cycles onto a shared 2048 px normal map; the light one ships.
+- GLBs hold no colours. Each vertex stores a **palette slot**, its **baked
+  occlusion** and a **sway weight**; `src/materials.js` maps slots to colour,
+  roughness, metalness and glow, so a theme change only rewrites two uniforms.
+- Positions are 16-bit in static models and UVs are kept only where a texture
+  needs them.
+
+The PNG icons and the social card are renders of the same models:
+
+```sh
+npm run art      # needs the static server of the previous section
+```
 
 ## Structure
 
@@ -139,37 +170,59 @@ king-shot-pwa/
 │   ├── sim.js              # pure headless simulation
 │   ├── storage.js          # profile, migration, daily streak, achievements
 │   ├── audio.js            # procedural WebAudio SFX and war-drum music
-│   ├── render.js           # cached scene, entities, particles, aiming arc
+│   ├── render.js           # renderer facade: loading, quality tiers, event effects
+│   ├── stage.js            # cameras, lights, sky, hillside, plants, wall, castle
+│   ├── actors.js           # king, guards, horde, arrows, pickups, particles
+│   ├── materials.js        # slot palettes and the PBR shaders built on them
+│   ├── post.js             # HDR target, bloom, vignette, tone mapping
+│   ├── assets.js           # GLB and texture loading
+│   ├── render2d.js         # the old canvas drawing, for browsers without WebGL 2
 │   ├── ui.js               # screens, HUD, draft cards, results, toasts
 │   └── main.js             # boot, input, loop, PWA lifecycle
 ├── tests/                  # node:test suites (sim, storage, content, assets)
 ├── smoke.mjs               # real-browser CDP smoke test
+├── blender/                # model, rig, bake and texture scripts
+├── models/                 # generated GLBs
+├── textures/               # generated WebP maps
+├── vendor/                 # three.js and its licence
 ├── scripts/
-│   ├── gen-icons.mjs       # sharp rasteriser for committed PNGs
-│   └── og.html             # social-card source
-├── icons/                  # SVG source + PNG/any/maskable/apple icons
+│   ├── build-models.mjs    # runs the Blender scripts
+│   ├── gen-art.mjs         # renders icons and og-cover.png
+│   └── art.html            # the scene gen-art.mjs captures
+├── icons/                  # PNG any/maskable/apple icons
 ├── shots/                  # mobile screenshots used by this README
 ├── og-cover.png            # 1200x630 social card
 ├── manifest.json           # English PWA manifest with shortcuts
-└── service-worker.js       # v6 offline precache (all src modules)
+└── service-worker.js       # offline precache (modules, models, textures)
 ```
 
 ## Technical notes
 
-- Canvas 2D rendering at device-pixel-ratio up to 2, CSS-pixel game logic.
-- Backdrop is cached offscreen; only entities, aim and effects redraw.
+- Three.js scene, 1 unit = 10 game pixels. The simulation stays in CSS pixels and
+  its plane is seen exactly face on through a shifted frustum: an enemy, its hit
+  circle and the dotted arc share the same screen position at every screen size.
+- One shadowed key light, theme environment map, two lanterns, MSAA, a small
+  bloom pyramid and ACES tone mapping. About 95 draw calls and 250-560k triangles
+  per frame, shadow pass included.
+- Three quality tiers. Phones start on `medium`, weak devices on `low`; when
+  frames stay slow the tier steps down by itself. `?quality=low|medium|high`
+  locks one.
+- Without WebGL 2 the game says so and keeps running on the 2D canvas renderer.
+- Models, textures and engine weigh about 6.8 MB in total; a first visit needs about 5 MB,
+  the shared files and one theme; the service worker then stores the rest.
 - Swept segment-circle collision, so fast arrows cannot tunnel.
 - The simulation is DOM-free: `sim.js` is imported directly by Node tests.
 - Separate wave, spawn and drop RNG streams keep daily runs deterministic even
   after different player actions.
-- The service worker precaches the module graph, icons and shared arcade
-  helper; navigations fall back to the cached shell offline.
-- `prefers-reduced-motion` and the in-game switch remove shake and reduce
-  particles. Sound, music and haptics follow the shared `random2-settings`
+- The service worker precaches the module graph, models, textures, icons and
+  shared arcade helper; navigations fall back to the cached shell offline.
+- `prefers-reduced-motion` and the in-game switch remove shake, sway
+  and fades and reduce particles. Sound, music and haptics follow the shared `random2-settings`
   blob used by the rest of the arcade.
 - Scores, best wave, per-oath bests, daily streaks and achievements are stored
   locally under `king-shot-pwa`.
 
 ## License
 
-Open source; modify and share it.
+Open source; modify and share it. Three.js is MIT, see
+`vendor/LICENSE-three.txt`.
