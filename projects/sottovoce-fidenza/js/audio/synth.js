@@ -2,6 +2,7 @@
  * Every sound of the ride, computed from scratch: no recordings, original tunes.
  * Pure functions (name -> samples), so they run in a worker and can be checked in Node.
  */
+import { tune } from './tunes.js';
 export const RATE = 24000;
 const { sin, cos, PI, exp, abs, floor, max, min, pow, random } = Math, TAU = PI * 2;
 const rnd = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -46,6 +47,7 @@ export const MAKE = {
   crash() { const b = buf(0.7), n = noise(0.7, 50); strike(b, 0, 68, [[1, 1, 0.07], [2.3, 0.6, 0.05]]); strike(b, 0.004, 410, [[1, 0.35, 0.07], [1.47, 0.3, 0.05], [2.71, 0.25, 0.04], [4.13, 0.15, 0.03]]); for (let i = 0; i < b.length; i++) b[i] += n[i] * 0.55 * exp(-i / RATE * 24); return level(low(b, 3200), 0.8); },
   horn() { const b = buf(0.42); let p = 0; for (let i = 0; i < b.length; i++) { p += 415 / RATE; const e = min(1, i / 300) * min(1, (b.length - i) / 900); b[i] = Math.tanh((sin(TAU * p) + 0.5 * sin(TAU * p * 2) + 0.35 * sin(TAU * p * 3)) * 1.6) * e * (0.85 + 0.15 * sin(TAU * p / 8)); } return level(band(b, 1100, 0.6), 0.6); },
   siren() { const b = buf(1.06); let p = 0; for (let i = 0; i < b.length; i++) { const t = i / RATE, n = t < 0.53 ? 0 : 1; p += (n ? 588 : 441) / RATE; const q = t - n * 0.53, e = min(1, q / 0.02) * min(1, (0.53 - q) / 0.03); b[i] = Math.tanh((sin(TAU * p) + 0.4 * sin(TAU * p * 2) + 0.2 * sin(TAU * p * 3)) * 1.3) * max(0, e); } return level(low(b, 2400), 0.6); },
+  dial() { const b = noise(0.6, 53), h = band(b, 1900, 0.8); let p = 0; for (let i = 0; i < h.length; i++) { const t = i / RATE; p += TAU * (700 + 1500 * abs(sin(t * 9))) / RATE; h[i] = (h[i] * 0.8 + sin(p) * 0.18) * min(1, t * 60) * min(1, (0.6 - t) * 7); } return level(h, 0.6); },
   /* ---- the town */
   murmur() { // several people talking at once, no words
     const b = buf(9), V = [[118, 0], [205, 1], [135, 2], [188, 3]]; for (const [f0, s] of V) {
@@ -72,4 +74,5 @@ export const MAKE = {
   steps() { const b = buf(2.2); for (let k = 0; k < 4; k++) { strike(b, 0.05 + k * 0.54, 210, [[1, 0.5, 0.012], [4.4, 0.4, 0.006], [9, 0.2, 0.003]], k % 2 ? 0.8 : 1); } return level(room(b, 0.2, 0.2), 0.5); },
   kitchen() { const b = buf(8), r = rnd(23); for (let k = 0; k < 12; k++) { const f = 900 + r() * 2400; strike(b, r() * 7, f, [[1, 0.5, 0.05], [2.8, 0.35, 0.03], [5.3, 0.15, 0.015]], 0.3 + r() * 0.7, 0.0005); } const n = band(noise(8, 24), 5200, 0.7); for (let i = 0; i < b.length; i++) b[i] += n[i] * 0.05; return level(room(b, 0.3, 0.2), 0.6); },
 };
-export const synth = (name) => MAKE[name]();
+/** 'tune:id' is what a station of the car radio plays. */
+export const synth = (name) => name.startsWith('tune:') ? tune(name.slice(5), RATE) : MAKE[name]();

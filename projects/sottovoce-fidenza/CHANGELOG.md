@@ -9,6 +9,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Le auto parcheggiate si guidano: pulsante o tasto F per salire e scendere, freno a mano, sbandata, retromarcia, urti contro muri e auto, telecamera che segue da dietro, motore, gomme e clacson. Ogni forma d'auto si comporta a modo suo.
 - In auto la carrozzeria si inclina in curva e in frenata, le sbandate lasciano segni e fumo sull'asfalto e lo sterrato alza polvere.
 - Lavoretti, dal pulsante con la bandierina o dal tasto L: consegne con qualsiasi mezzo, corse in taxi e tre gare a tempo con medaglie e record per ogni mezzo. Frecce sulla strada, cerchio luminoso all'arrivo, percorso sulla mappa e guadagni che restano sul dispositivo.
+- Autoradio con quattro stazioni inventate, ognuna con un brano originale: mazurca, disco, lento notturno e swing. Si cambia col pulsante o con T, e ha il suo volume nelle impostazioni.
 - Vigili: se in auto corri troppo, urti le altre auto o fai scansare le persone, ti inseguono con lampeggianti e sirena, su tre livelli. Ti fermi e paghi una piccola multa, oppure li semini. Durante le gare non intervengono e si possono spegnere nelle impostazioni.
 - Bottega: con i soldi dei lavoretti si comprano giacche, smalti per i mezzi, vernici per l'auto che guidi e clacson. Solo aspetto e suoni, e restano sul dispositivo.
 - Minimappa rotonda orientata nel verso di marcia, con il percorso e la meta dei lavoretti; si spegne dalle impostazioni.

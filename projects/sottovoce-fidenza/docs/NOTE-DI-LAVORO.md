@@ -59,6 +59,14 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
 - `js/render/beacon.js` disegna colonna, cerchio e frecce; `life.call()` mette chi aspetta il taxi. Partire da un altro luogo lascia il lavoro.
 - Nel salvataggio: `purse` (euro) e `best` (`gara.mezzo`: secondi).
 
+## Autoradio
+
+- `js/data/radio.js`: nomi e ordine delle stazioni. `js/audio/tunes.js`: brani scritti come testo (nota:durata in ottavi) e accordi, più gli strumenti.
+  Per una stazione nuova: una voce in entrambi, la funzione in `PLAY` e il genere in `strings.js` nelle due lingue.
+- Il brano si calcola nel worker quando serve (0,1-0,3 s su PC) e dura 67-83 s, cioè 6-8 MB: in memoria ne resta uno solo.
+- `Sound.radio()` lo fa partire dal punto dato dall'orologio, così la stazione sembra andare avanti da sola. Fuori dall'auto (terza persona) è più ovattata.
+- `test/radio.test.mjs` controlla battute piene, note sugli accordi, livelli e giunta. Il gusto va giudicato a orecchio.
+
 ## Vigili
 
 - `js/sim/watch.js`: regole e guida, senza grafica. `heat` va da 0 a 3,9 e il livello è la parte intera. Sale con velocità (oltre 56 km/h in città,
