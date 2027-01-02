@@ -12,7 +12,7 @@ const __VERSIONED_LEGACY_PREFIXES = [];
 const CACHE = __VERSIONED_CACHE_NAME, SHELL = [
   './', './index.html', './style.css', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './vendor/three.js',
   ...['main', 'input', 'map', 'save'].map((f) => `./js/app/${f}.js`), './js/audio/sound.js', './js/audio/synth.js', ...['layers', 'places', 'region', 'spots', 'strings', 'venues'].map((f) => `./js/data/${f}.js`),
-  ...['body', 'build', 'city', 'engine', 'facade', 'ground', 'landmarks', 'light', 'models', 'props', 'rider', 'shade', 'signs', 'textures', 'worker'].map((f) => `./js/render/${f}.js`), ...['auto', 'furnish', 'life', 'listen', 'modes', 'ride', 'tilt', 'world'].map((f) => `./js/sim/${f}.js`),
+  ...['body', 'build', 'city', 'engine', 'facade', 'ground', 'landmarks', 'light', 'models', 'props', 'rider', 'shade', 'signs', 'textures', 'worker'].map((f) => `./js/render/${f}.js`), ...['auto', 'drive', 'furnish', 'life', 'listen', 'modes', 'ride', 'tilt', 'world'].map((f) => `./js/sim/${f}.js`),
 ];
 const TOWN = [
   './data/town.json', './data/surface.bin', './data/sky.bin', ...['bike', 'mezzi', 'things', 'people', 'trees', 'traffic', 'duomo', 'porta', 'comunale', 'teatro', 'stazione'].map((f) => `./models/${f}.svm`),

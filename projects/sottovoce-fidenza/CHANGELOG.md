@@ -6,6 +6,9 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Added
 
+- Le auto parcheggiate si guidano: pulsante o tasto F per salire e scendere, freno a mano, sbandata, retromarcia, urti contro muri e auto, telecamera che segue da dietro, motore, gomme e clacson. Ogni forma d'auto si comporta a modo suo.
+- Un'auto parcheggiata vicino a ogni punto di partenza.
+- Davanti a un'auto i passanti si scansano, e l'auto frena comunque da sola: nessuno si fa male.
 - Dodici figure nuove per i passanti, scolpite con volto, mani, capelli e pieghe degli abiti: dal ragazzo alla nonna, vestite secondo stagione e tempo, con ombrelli e impermeabili sotto la pioggia.
 - Sei forme di auto inventate e senza marca: cittadina, utilitaria, berlina, familiare, rialzata e furgone, con abitacolo visibile dai vetri, guidatore, ruote che girano e sterzano, luci di stop e fari che di notte illuminano la strada.
 

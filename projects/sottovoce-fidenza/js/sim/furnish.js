@@ -5,11 +5,12 @@
 import { SURF, CAR_KINDS } from './world.js';
 import { track, pointAt } from './auto.js';
 import { carKind } from './life.js';
+import { PLACES } from '../data/places.js';
 import { readVenues } from '../data/venues.js';
 const rng = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 export const yawTo = (nx, nz) => Math.atan2(nx, nz);          // turns the model's front (+z) towards nx, nz
 export function furnish(w) {
-  const r = rng(4711), out = {}, lamps = [], seats = [], add = (k, x, z, yaw = 0, o = {}) => { (out[k] ||= []).push({ x, z, y: o.y ?? 0, yaw, s: o.s ?? 1, c: o.c }); }, solid = (x, z, q) => w.addCircle(x, z, q), taken = new Map();
+  const r = rng(4711), out = {}, lamps = [], seats = [], add = (k, x, z, yaw = 0, o = {}) => { (out[k] ||= []).push({ x, z, y: o.y ?? 0, yaw, s: o.s ?? 1, c: o.c }); return out[k].at(-1); }, solid = (x, z, q) => w.addCircle(x, z, q), taken = new Map();
   const near = (x, z, d) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of taken.get(`${Math.floor(x / 6) + i},${Math.floor(z / 6) + j}`) || []) if (Math.hypot(p[0] - x, p[1] - z) < d) return true; return false; }, take = (x, z) => { const k = `${Math.floor(x / 6)},${Math.floor(z / 6)}`; if (!taken.has(k)) taken.set(k, []); taken.get(k).push([x, z]); };
   const free = (x, z, q) => { const o = { x, z }; return !w.push(o, q); };
   /* lamps */
@@ -41,7 +42,7 @@ export function furnish(w) {
   /* bollards where the stone begins */
   for (const n of w.nodes) { const es = n.e.map((i) => w.edges[i]), c = es.find((e) => e.r.centre && e.r.w > 4), o = es.find((e) => !e.r.centre && CAR_KINDS.has(e.r.k)); if (!c || !o) continue; const t = track(c.p), f = Math.hypot(c.p[0] - n.x, c.p[1] - n.z) < 1, p = pointAt(t, f ? 3 : c.len - 3); for (const d of [-2.6, 2.6]) { const x = p.x - p.dz * d, z = p.z + p.dx * d; if (free(x, z, 0.4) && !near(x, z, 1)) { add('bollard', x, z); solid(x, z, 0.09); take(x, z); } } }
   /* parked cars: in car parks along their long side, and beside wide enough streets */
-  const paint = [[0.52, 0.53, 0.54], [0.62, 0.62, 0.6], [0.16, 0.17, 0.19], [0.24, 0.3, 0.4], [0.42, 0.14, 0.12], [0.55, 0.5, 0.4], [0.3, 0.36, 0.3], [0.68, 0.67, 0.64]], car = (x, z, yaw) => { const q = r(), k = carKind(q); add(k, x, z, yaw, { c: paint[Math.floor(r() * paint.length)] }); const s = Math.sin(yaw), c = Math.cos(yaw); for (const d of [-1.15, 0, 1.15]) solid(x + s * d, z + c * d, 0.88); take(x, z); };
+  const paint = [[0.52, 0.53, 0.54], [0.62, 0.62, 0.6], [0.16, 0.17, 0.19], [0.24, 0.3, 0.4], [0.42, 0.14, 0.12], [0.55, 0.5, 0.4], [0.3, 0.36, 0.3], [0.68, 0.67, 0.64]], car = (x, z, yaw) => { const q = r(), k = carKind(q); const o = add(k, x, z, yaw, { c: paint[Math.floor(r() * paint.length)] }), s = Math.sin(yaw), c = Math.cos(yaw); o.solid = [-1.15, 0, 1.15].map((d) => solid(x + s * d, z + c * d, 0.88)); take(x, z); };
   for (const [k, p] of w.town.a) {
     if (k !== 'parking') continue; const q = p.map((v) => v / 10), n = q.length; let bl = 0, u = [1, 0], ox = 0, oz = 0; for (let i = 0; i < n; i += 2) { const dx = q[(i + 2) % n] - q[i], dz = q[(i + 3) % n] - q[i + 1], l = Math.hypot(dx, dz); if (l > bl) { bl = l; u = [dx / l, dz / l]; ox = q[i]; oz = q[i + 1]; } } if (bl < 8) continue;
     const inside = (x, z) => { let c = false; for (let i = 0, j = n - 2; i < n; j = i, i += 2) if ((q[i + 1] > z) !== (q[j + 1] > z) && x < (q[j] - q[i]) * (z - q[i + 1]) / (q[j + 1] - q[i + 1]) + q[i]) c = !c; return c; }, sg = inside(ox + u[0] * bl / 2 - u[1] * 1, oz + u[1] * bl / 2 + u[0]) ? 1 : -1, v = [-u[1] * sg, u[0] * sg];
@@ -55,5 +56,8 @@ export function furnish(w) {
   // river wood and field rows: invented, in the manner of the place
   for (const v of w.river) { const t = track(v.p); for (let d = 0; d < t.len; d += 5.5) for (const s of [-1, 1]) { if (r() < 0.35) continue; const p = pointAt(t, d + r() * 4), o = v.w / 2 + 5 + r() * 9, x = p.x - p.dz * s * o, z = p.z + p.dx * s * o; if (x < -1640 || x > 700 || Math.abs(z) > 660) continue; const e = w.nearestEdge(x, z); if ((e && e.d < e.e.r.w / 2 + 2.2) || w.roofAt(x, z) > 0.5) continue; tree(r() < 0.55 ? 'poplar' : 'lime', x, z, (0.55 + r() * 0.5)); solid(x, z, 0.24); } }
   for (const [x0, z0, x1, z1, g] of [[-1590, -150, -1400, -330, 7], [-1590, 40, -1420, 60, 8], [-1500, 360, -1300, 470, 8], [-1640, -700, -300, -760, 9], [-1700, 620, -500, 640, 10], [-1780, -600, -1740, 600, 9], [-200, 700, 700, 690, 12]]) { const L = Math.hypot(x1 - x0, z1 - z0); for (let d = 0; d < L; d += g) { const x = x0 + (x1 - x0) * d / L + r(), z = z0 + (z1 - z0) * d / L + r(); const e = w.nearestEdge(x, z); if (e && e.d < e.e.r.w / 2 + 1.5) continue; if (w.roofAt(x, z) > 0.5 || w.riverDist(x, z) < 1 || r() < 0.08) continue; tree('poplar', x, z, 0.75 + r() * 0.35); if (Math.abs(z) < 520) solid(x, z, 0.25); } }
+  /* and one within a short walk of every starting place, if a street there has room: it can be driven */
+  for (const P of PLACES) { const spots = []; for (const e of w.edges) { const R = e.r; if (!CAR_KINDS.has(R.k) || R.bridge || R.w < 4 || e.len < 14 || e.ring) continue; const t = track(e.p); for (let a = 7; a < e.len - 7; a += 3) { const p = pointAt(t, a), g = Math.hypot(p.x - P.x, p.z - P.z); if (g > 15 && g < 90) for (const s of [1, -1]) spots.push({ g, p, s, e, d: R.w / 2 + 1.0 }); } } spots.sort((a, b) => a.g - b.g);
+    for (const { p, s, e, d } of spots) { const x = p.x - p.dz * s * d, z = p.z + p.dx * s * d; if (near(x, z, 3.5)) continue; const S = w.surfaceAt(x, z); if (S === SURF.water || S === SURF.field || w.roofAt(x, z) > 0.5) continue; const q = w.nearestEdge(x, z, (o) => o !== e && o.r.k !== 'service'); if (q && q.d < q.e.r.w / 2 + 1.2 || ![-1.3, 0, 1.3].every((k) => free(x + p.dx * k, z + p.dz * k, 1.0))) continue; car(x, z, yawTo(p.dx, p.dz) + (s > 0 ? 0 : Math.PI)); break; } }
   return { things: out, trees, lamps, seats };
 }

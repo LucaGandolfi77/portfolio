@@ -39,7 +39,8 @@ export class World {
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const k = x * 100003 + z; let a = map.get(k); if (!a) map.set(k, a = []); a.push(s); }
   }
   addSeg(ax, az, bx, bz, kind) { this.hashSeg(this.cells, [ax, az, bx, bz, kind], 0.6); }
-  addCircle(x, z, r) { const k = Math.floor(x / CELL) * 100003 + Math.floor(z / CELL); let a = this.circles.get(k); if (!a) this.circles.set(k, a = []); a.push([x, z, r]); }
+  addCircle(x, z, r) { const k = Math.floor(x / CELL) * 100003 + Math.floor(z / CELL); let a = this.circles.get(k); if (!a) this.circles.set(k, a = []); const c = [x, z, r]; a.push(c); return c; }
+  dropCircle(c) { const a = this.circles.get(Math.floor(c[0] / CELL) * 100003 + Math.floor(c[1] / CELL)), i = a ? a.indexOf(c) : -1; if (i >= 0) a.splice(i, 1); }
   #porta() { // two solid piers and an open passage between them
     const p = PORTA.p, along = [p[2] - p[0], p[3] - p[1]], L = Math.hypot(...along), u = along.map((v) => v / L), s = (L - PORTA.gap) / 2;
     const q = (i, d) => [p[i] + u[0] * d, p[i + 1] + u[1] * d];

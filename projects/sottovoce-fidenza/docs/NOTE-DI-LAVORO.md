@@ -36,7 +36,18 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
   Nessuna storia inventata deve parlare di loro.
 - Indirizzi di prova: `?m=jet&v=third`.
 
-## Persone e auto (non ancora pubblicate)
+## Auto guidabili (2 gennaio 2027, non pubblicate)
+
+- `js/sim/drive.js`: `SPEC` (numeri per forma, lunghezze uguali a `traffic.svm`: lo controlla un test), `drive()` (un passo), `room()`
+  (velocità che lascia spazio per fermarsi davanti alle persone), `Garage` (trova, prende e lascia le auto di `furnish.js`).
+- L'auto non sta in `MODES`/`ORDER`: `bike.mode` diventa `'car'`, mentre `store.mode` resta il mezzo di prima. Così il salvataggio non
+  cambia e chi riapre il gioco non riparte in auto.
+- `v` è la velocità in avanti, `slip` quella di lato. Le gomme la consumano fino a `grip`; il freno a mano abbassa il limite.
+- Gli ostacoli con `who` sono persone, quelli con `a` auto in moto. Le persone non spingono l'auto: si scansano in `Life.#aside()`.
+- La tua auto è disegnata da `props.js` insieme alle altre, non da `rider.js`, che tiene solo la telecamera.
+- Gli altri mezzi non cambiano.
+
+## Persone e auto
 
 - `blender/sculpt.py`: forme come campi di distanza, poi maglia ridotta e riportata sulla forma esatta; ombra e normali sono nei vertici.
   Ogni modello ha la sua versione leggera `<nome>_far`, usata oltre 13 m (persone) e 18 m (auto).

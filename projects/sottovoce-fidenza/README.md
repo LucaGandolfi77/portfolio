@@ -26,6 +26,8 @@ diventa una storia di due o tre righe, che cambia con ora, stagione e tempo.
   stazione con i treni, la Via Emilia, lo Stirone e i campi. Otto partenze e cinque giri accompagnati.
 - Cinque modi di muoversi. Il motorino si spegne quando ti fermi e lascia sentire la città; il jetpack arriva a 75 m,
   scavalca i tetti e atterra solo in strada.
+- Ogni auto parcheggiata si può guidare: ti avvicini, sali, e la lasci dove vuoi. Freno a mano, sbandate, urti contro muri e altre
+  auto; davanti alle persone frena sempre da sola, e loro si scansano: nessuno si fa male. Ce n'è una vicino a ogni partenza.
 - 41 bar, ristoranti, gelaterie e panifici veri, con il loro nome: si cercano dalla mappa e si parte dalla porta.
 - Sei ore del giorno, quattro stagioni, sereno, velato, nebbia e pioggia.
 - Mappa apribile con la strada già fatta, cartoline fotografiche, italiano e inglese, uso senza rete.
@@ -38,7 +40,8 @@ diventa una storia di due o tre righe, che cambia con ora, stagione e tempo.
 | Due pollici | un pollice | l'altro pollice | pollice in basso | si può invertire per i mancini |
 | Inclinazione | tieni premuto | inclina il telefono | sposta in basso | chiede il permesso |
 | Tastiera | W o ↑ | A D o ← → | S o ↓ | 1-5 mezzo, V visuale, Spazio campanello, E va da sé, M mappa, P cartolina; jetpack: R o Spazio sale, F scende |
-| Gamepad | grilletto destro | levetta sinistra | grilletto sinistro | A campanello, Y va da sé, B visuale; jetpack: dorsali per salire e scendere |
+| In auto | W, con Maiusc corre | A D | S, poi retromarcia | F sale e scende, Spazio freno a mano, H clacson; sul telefono tre pulsanti a destra |
+| Gamepad | grilletto destro | levetta sinistra | grilletto sinistro | A campanello, Y va da sé, B visuale; jetpack: dorsali per salire e scendere; auto: Y sale e scende, A freno a mano, levetta sinistra premuta clacson |
 
 Nelle impostazioni: movimento ridotto, oscillazione della testa, campo visivo, aiuto al manubrio, volumi, grafica.
 
@@ -54,7 +57,7 @@ Nelle impostazioni: movimento ridotto, oscillazione della testa, campo visivo, a
 | **Stimato** | Porte, archi, finestre e proporzioni di Duomo, Porta, Municipio, Teatro e stazione | ricostruiti a occhio da fotografie con licenza libera |
 | **Stimato** | Larghezza di alcune strade, altezze mancanti, alveo dello Stirone, scavo del ponte romano | regole generali |
 | **Non c'è** | Rilievo del terreno: la città è piana. Di portici ci sono solo le arcate del Municipio. Mancano la Galleria Montanari e il sottopasso di Via Marconi | nessun dato nel repo |
-| **Inventato** | Colori, finestre e portoni delle altre case, altre botteghe, grafica delle insegne, tavolini e arredi, auto (senza marca, con targhe che non dicono nulla), persone e abiti, voci e storie | questo progetto |
+| **Inventato** | Colori, finestre e portoni delle altre case, altre botteghe, grafica delle insegne, tavolini e arredi, auto e dove sono parcheggiate (senza marca, con targhe che non dicono nulla), persone e abiti, voci e storie | questo progetto |
 
 Le facciate delle case comuni sono plausibili, non fedeli: chi ci abita non riconoscerà la propria finestra.
 
