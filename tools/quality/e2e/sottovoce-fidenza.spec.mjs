@@ -119,6 +119,10 @@ test('a lost picture says so and offers a way back', async ({ page }) => {
   await open(page, '?lang=it'); await page.locator('#go').click(); await page.waitForTimeout(1200); await page.evaluate(() => sottovoce.eng.r.getContext().getExtension('WEBGL_lose_context').loseContext());
   await expect(page.locator('#cStep')).toContainText('La grafica si è interrotta'); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await expect(page.locator('#cover button.stamp:visible')).toHaveText('Riprova'); expect((await state(page)).state).toBe('lost');
 });
+for (const gfx of ['auto', 'low']) test(`the houses are mirrored in shiny things, except on low graphics: ${gfx}`, async ({ page }) => {
+  const errors = await open(page, '?lang=it&p=garibaldi&m=foot', gfx); await page.locator('#go').click(); await page.waitForTimeout(800);
+  const s = await page.evaluate(() => { const e = sottovoce.eng, m = e.mirror; return { tier: e.tier, near: !!m && Math.hypot(m.at.x - sottovoce.bike.x, m.at.z - sottovoce.bike.z) < 13, gl: e.r.getContext().getError() }; }); expect(s.near).toBe(s.tier > 0 || (gfx === 'auto' && s.near)); if (gfx === 'low') expect(s.tier).toBe(0); expect(s.gl).toBe(0); expect(errors).toEqual([]);
+});
 test('WebKit: ride by touch, map, reload', async ({ baseURL }, info) => {
   test.skip(info.project.name !== 'mobile-chromium' || !existsSync(webkit.executablePath()), 'needs a local WebKit');
   const browser = await webkit.launch(); try {

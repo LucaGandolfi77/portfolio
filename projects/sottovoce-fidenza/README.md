@@ -61,7 +61,7 @@ Nelle impostazioni: movimento ridotto, oscillazione della testa, campo visivo, a
 | **Stimato** | Porte, archi, finestre e proporzioni di Duomo, Porta, Municipio, Teatro e stazione | ricostruiti a occhio da fotografie con licenza libera |
 | **Stimato** | Larghezza di alcune strade, altezze mancanti, alveo dello Stirone, scavo del ponte romano | regole generali |
 | **Non c'è** | Rilievo del terreno: la città è piana. Di portici ci sono solo le arcate del Municipio. Mancano la Galleria Montanari e il sottopasso di Via Marconi | nessun dato nel repo |
-| **Inventato** | Colori, finestre e portoni delle altre case, altre botteghe, grafica delle insegne, tavolini e arredi, auto e dove sono parcheggiate (senza marca, con targhe che non dicono nulla), persone e abiti, voci e storie, vigili e multe, stazioni radio e i loro brani, lavoretti con paghe e destinazioni (vie vere, mai la porta di un locale vero) | questo progetto |
+| **Inventato** | Colori, finestre e portoni delle altre case, altre botteghe, grafica delle insegne, tavolini e arredi, rattoppi, macchie e tombini delle strade, auto e dove sono parcheggiate (senza marca, con targhe che non dicono nulla), persone e abiti, voci e storie, vigili e multe, stazioni radio e i loro brani, lavoretti con paghe e destinazioni (vie vere, mai la porta di un locale vero) | questo progetto |
 
 Le facciate delle case comuni sono plausibili, non fedeli: chi ci abita non riconoscerà la propria finestra.
 

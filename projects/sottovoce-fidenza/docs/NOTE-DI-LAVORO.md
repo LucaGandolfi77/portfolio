@@ -100,6 +100,18 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
 - I ciuffi: `props.grass()` li propone intorno alla telecamera, la parte `TUFT` di `shade.js` tiene solo quelli dove il terreno è davvero
   disegnato a prato. `ground()` lì dentro ripete i bordi ondulati di `GROUND_FRAG`: se cambiano, vanno cambiati insieme.
 
+## Riflessi, usura, ombre a terra
+
+Tutto spento con la grafica bassa (`tier` 0), che resta com'era.
+
+- `js/render/mirror.js`: case e strade viste dal giocatore su quattro lati (nord, est, sud, ovest) in una striscia di 4 riquadri da 128 px
+  (192 con la grafica alta), un lato ogni quattro fotogrammi e solo se ti sposti. Il cielo resta calcolato. `around()` in `shade.js`
+  la legge, sfocata sulle cose meno lucide, entro 44 m. Persone, alberi e auto non ci sono: costerebbero troppo.
+  I colori nella striscia hanno già il tono finale: `around()` lo toglie prima di usarli.
+- Usura in `GROUND_FRAG`: macchie, crepe, rattoppi, tombini. Dipende solo dalla posizione nel mondo, così i pezzi di strada sovrapposti
+  restano uguali e non sfarfallano. I tombini controllano `uSurf` per non finire sull'erba.
+- `js/render/contact.js`: un solo disegno per tutte le ombre a terra, entro 46 m. Misure in `SIZE`; le auto usano `SPEC`.
+
 ## Persone e auto
 
 - `blender/sculpt.py`: forme come campi di distanza, poi maglia ridotta e riportata sulla forma esatta; ombra e normali sono nei vertici.

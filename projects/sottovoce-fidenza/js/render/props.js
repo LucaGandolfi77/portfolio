@@ -2,6 +2,7 @@
 import * as T from '../../vendor/three.js';
 import { wallMat, depthMat, geometry } from './city.js';
 import { LEAF_FRAG, BEAM_FRAG, U } from './shade.js';
+import { Contact } from './contact.js';
 import { loadModel } from './models.js';
 import { CARS, PEOPLE } from '../sim/life.js';
 const LEAVES = { spring: [[0.45, 0.58, 0.24], [0.62, 0.70, 0.32], 1], summer: [[0.27, 0.40, 0.16], [0.42, 0.52, 0.22], 1], autumn: [[0.70, 0.40, 0.13], [0.82, 0.66, 0.24], 0.72], winter: [[0.42, 0.30, 0.18], [0.36, 0.27, 0.18], 0.035] };
@@ -47,7 +48,7 @@ const GRASS = { spring: [0.36, 0.47, 0.20], summer: [0.43, 0.46, 0.22], autumn: 
 const FLEET = CARS, BEAM = { pos: new Float32Array([-2.6, 0.05, -2, 2.6, 0.05, -2, 2.6, 0.05, -14, -2.6, 0.05, -14]), nor: new Int8Array([0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0, 0]), uv: new Float32Array([-2, 0, 2, 0, 2, 1, -2, 1]), col: new Uint8Array(16).fill(255), dat: new Uint8Array(16), idx: new Uint16Array([0, 1, 2, 0, 2, 3]) };
 const SMALL = { cat: 40, dove: 40, pot: 70, bin: 60, table: 80, chair: 70, bollard: 70, bench: 90, planter: 90, laundry: 90, bike: 80, parasol: 120, fountain: 60, kiosk: 160, lantern: 130, lamp: 170 };
 export class Props {
-  constructor(eng, base) { this.eng = eng; this.base = base; this.b = {}; this.last = null; }
+  constructor(eng, base) { this.contact = new Contact(eng); this.eng = eng; this.base = base; this.b = {}; this.last = null; }
   async load(set) {
     this.set = set; const [th, pe, tr, tf] = await Promise.all(['things', 'people', 'trees', 'traffic'].map((k) => loadModel(`${this.base}models/${k}.svm`))), s = this.eng.scene, D = { INST: 1 };
     const mat = wallMat({ defines: D }), dep = depthMat(D), P = { INST: 1, PEOPLE: 1 }, pmat = wallMat({ defines: P }), pdep = depthMat(P), L = { INST: 1, LEAF: 1 }; U.uLeaf.value = leafPicture(false); const firU = { value: leafPicture(true) }, one = { value: 1 }, fa = { value: new T.Vector3(0.13, 0.21, 0.13) }, fb = { value: new T.Vector3(0.20, 0.29, 0.17) };
@@ -69,7 +70,7 @@ export class Props {
     for (const k in SMALL) { const b = this.b[k]; b.start(); if (!((this.rain || this.winter) && k === 'parasol') && !(this.rain && (k === 'laundry' || k === 'cat'))) for (const o of this.set.things[k] || []) if (seen(o, SMALL[k] * q) >= 0) b.put(o.x, o.y, o.z, o.yaw, o.s, o.c); if (k !== 'bike' && k !== 'dove') b.end(); } this.bikeBase = this.b.bike.n;
     for (const k of FLEET) { const b = this.b[k]; b.start(); for (const o of this.set.things[k] || []) if (seen(o, 170 * q) >= 0) b.put(o.x, o.y || 0, o.z, o.yaw + Math.PI, 1, o.c); b.base = b.n; }
     const near = this.eng.tier ? 42 : 30; for (const k of ['lime', 'plane', 'poplar', 'fir']) { const A = this.b[k], B = this.b[k + 'L'], C = this.b[k + 'F'], D = this.b[k + 'FL']; for (const b of [A, B, C, D]) b.start(); for (const o of this.set.trees[k]) { const d = seen(o, k === 'poplar' ? 1500 : 420 * q); if (d < 0) continue; const [m, n] = d < near ? [A, B] : [C, D]; m.put(o.x, 0, o.z, o.yaw, o.s); n.put(o.x, 0, o.z, o.yaw, o.s); } for (const b of [A, B, C, D]) b.end(); }
-    this.b.mast.start(); for (const o of this.masts) if (seen(o, 500) >= 0) this.b.mast.put(o.x, 0, o.z, o.yaw); this.b.mast.end();
+    this.contact.still(this.set, x, z); this.b.mast.start(); for (const o of this.masts) if (seen(o, 500) >= 0) this.b.mast.put(o.x, 0, o.z, o.yaw); this.b.mast.end();
   }
   /** Grass around the eye, wherever it is. The shader has the last word on each tuft, and lets it grow smoothly. */
   grass(cam) {
@@ -85,7 +86,7 @@ export class Props {
   live(life, me, dt) {
     const bk = this.b.bike, um = this.b.umbrella, bm = this.b.beam; for (const k of PEOPLE) this.b[k].start(); um.start(); bm.start(); Pair.x = me.x; Pair.z = me.z; bk.n = this.bikeBase; for (const k of FLEET) this.b[k].n = this.b[k].base;
     if (me.k.car && !me.unseen) { this.b[me.kind].put(me.x, me.y, me.z, -me.h, 1, me.paint, me.wheel, me.steer, 1, me.brake > 0.1 ? 2 : 1, [me.tilt, me.nose, 0, 0]); if (this.night) bm.put(me.x, me.y, me.z, -me.h); }
-    for (const { b } of life.patrol) { this.b[b.kind].put(b.x, b.y, b.z, -b.h, 1, b.paint, b.wheel, b.steer, 1, b.brake > 0.1 ? 2 : 1, [b.tilt, b.nose, 0, 0]); if (this.night) bm.put(b.x, b.y, b.z, -b.h); }
+    this.contact.live(life, me); for (const { b } of life.patrol) { this.b[b.kind].put(b.x, b.y, b.z, -b.h, 1, b.paint, b.wheel, b.steer, 1, b.brake > 0.1 ? 2 : 1, [b.tilt, b.nose, 0, 0]); if (this.night) bm.put(b.x, b.y, b.z, -b.h); }
     for (const a of life.guest ? [...life.a, life.guest] : life.a) {
       const h = -a.h; if (a.kind === 'car') { this.b[a.m].put(a.x, 0, a.z, h, 1, a.c, (a.roll || 0) / 0.32, a.steer || 0, 1, a.brake ? 2 : 1, [a.tilt || 0, a.nose || 0, 0, 0]); if (this.night) bm.put(a.x, 0, a.z, h); continue; }
       if (a.kind === 'bike') { bk.put(a.x, a.y, a.z, h, a.size, a.bc, (a.roll || 0) / 0.335, 0, 1, a.ph); this.b[a.m].put(a.x, a.y, a.z, h, a.size, a.c, a.ph, 1, 2, 0, a.look4); continue; }
