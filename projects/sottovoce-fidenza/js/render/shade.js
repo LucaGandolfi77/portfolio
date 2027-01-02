@@ -83,7 +83,18 @@ in vec4 aGo;   /* how far the wheels have turned, steering, lamps on, who is in 
 uniform vec4 uAxle; uniform vec2 uCrank; out vec3 vQ; flat out vec3 vE; flat out vec2 vG;
 void roll(inout vec3 p,inout vec3 n,int k){ if(k==5){ rx(p,n,uCrank,-aGo.w); return; } if(k==0)return; vec2 o=vec2(uAxle.z,k<3?uAxle.x:uAxle.y); rx(p,n,o,-aGo.x); if(k<3)ry(p,n,vec2(k==1?-uAxle.w:uAxle.w,o.y),-aGo.y); }
 #endif
+#ifdef TUFT
+/* A tuft stands only where the ground shader really paints grass (same wavering edges), and grows as you come nearer. */
+uniform highp usampler2D uSurf; uniform vec4 uRegion; uniform float uTuftR;
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+uint ground(vec2 q){ vec2 j=(vec2(noise(q*2.3),noise(q*2.3+17.))-.5)*1.1+(vec2(noise(q*9.),noise(q*9.+7.))-.5)*.35; return texelFetch(uSurf,clamp(ivec2(floor(q+j-uRegion.xy)),ivec2(0),textureSize(uSurf,0)-1),0).r; }
+float grows(vec2 q){ uint s=ground(q); float k=0.; if(s==10u)k=1.; else if(s==0u){ float a=noise(q*.045+4.); k=a<=.60&&a>=.28?1.:0.; } else if(s==7u)k=1.; return k*smoothstep(uTuftR,uTuftR*.62,distance(q,cameraPosition.xz)); }
+#endif
 void main(){ vec3 p=position; vec3 n=normal; vC=aCol; vD=aDat;
+#ifdef TUFT
+  p*=grows(aPos.xz);
+#endif
 #if defined(PEOPLE)||defined(HERO)
   pose(p,n,int(aDat.w*255.+.5));
 #endif

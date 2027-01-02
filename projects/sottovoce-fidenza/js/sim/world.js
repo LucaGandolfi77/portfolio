@@ -117,6 +117,10 @@ export class World {
     for (const s of this.edgeCells.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL)) || []) { if (ok && !ok(s[4])) continue; const [qx, qz, t] = near2(x, z, s[0], s[1], s[2], s[3]), d = Math.hypot(x - qx, z - qz) + (see && !this.clear(x, z, qx, qz) ? 40 : 0); if (!best || d < best.d) best = { e: s[4], d, x: qx, z: qz, i: s[5], t }; }
     return best;
   }
+  /** True on a carriageway laid over the ground, or on the pavement beside it (the strips of render/ground.js). */
+  paved(x, z) {
+    for (const s of this.edgeCells.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL)) || []) { const r = s[4].r; if (r.centre || r.k === 'footway' || r.k === 'path' || r.k === 'track') continue; const [qx, qz] = near2(x, z, s[0], s[1], s[2], s[3]), dx = x - qx, dz = z - qz, d = Math.hypot(dx, dz), h = r.w / 2; if (d < h + 0.12) return true; if (d < h + 1.75 && r.k !== 'service' && CAR_KINDS.has(r.k) && this.surfaceAt(qx + dx / d * (h + 0.9), qz + dz / d * (h + 0.9)) === SURF.walk) return true; } return false;
+  }
   /** True if nothing solid stands between two points. */
   clear(ax, az, bx, bz) {
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (CELL / 2)));

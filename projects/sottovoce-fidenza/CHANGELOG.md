@@ -20,6 +20,8 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+- L'asfalto e i marciapiedi sfarfallavano dove due strade si incontrano: i pezzi sovrapposti ora combaciano.
+- L'erba cresceva anche su lastre, ghiaia e asfalto e spuntava a scatti: ora sta solo sul prato e cresce gradualmente avvicinandosi.
 - Auto e treno avevano le superfici rovesciate: si vedeva attraverso le fiancate.
 - Aprendo il gioco di notte o con la pioggia si vedeva solo il cielo: ora la città appare subito.
 

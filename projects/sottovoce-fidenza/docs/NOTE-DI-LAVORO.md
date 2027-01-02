@@ -47,6 +47,14 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
 - La tua auto è disegnata da `props.js` insieme alle altre, non da `rider.js`, che tiene solo la telecamera.
 - Gli altri mezzi non cambiano.
 
+## Strade ed erba
+
+- Due superfici alla stessa quota e con immagine diversa sfarfallano. In `ground.js` asfalto e strisce prendono l'immagine dalla posizione
+  nel mondo, così dove si sovrappongono sono uguali; i marciapiedi di strade vicine hanno quote diverse (`steps()`); le curve sono
+  tagliate ad angolo. Lo controlla `test/ground.test.mjs`.
+- I ciuffi: `props.grass()` li propone intorno alla telecamera, la parte `TUFT` di `shade.js` tiene solo quelli dove il terreno è davvero
+  disegnato a prato. `ground()` lì dentro ripete i bordi ondulati di `GROUND_FRAG`: se cambiano, vanno cambiati insieme.
+
 ## Persone e auto
 
 - `blender/sculpt.py`: forme come campi di distanza, poi maglia ridotta e riportata sulla forma esatta; ombra e normali sono nei vertici.
