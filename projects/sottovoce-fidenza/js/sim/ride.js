@@ -17,7 +17,7 @@ export class Ride {
   /** Takes the wheel of a car of this shape and colour (see Garage in drive.js). */
   board(kind, at, paint) { const { dist } = this; this.mode = 'car'; this.kind = kind; this.paint = paint; this.k = SPEC[kind]; this.place(at); this.dist = dist; }
   place({ x, z, h = 0 }) {
-    Object.assign(this, { x, z, h, v: 0, steer: 0, lean: 0, crank: 0, wheel: 0, dist: 0, y: 0, vy: 0, pitch: 0, shake: 0, bump: 0, brake: 0, pedal: 0, coasting: false, yawRate: 0, acc: 0, foot: true, squeal: 0, alt: 0, air: false, thrust: 0, engine: 0, idle: 0, slip: 0, skid: 0, load: 0, jolt: 0, scrape: 0, sore: 0 });
+    Object.assign(this, { x, z, h, v: 0, steer: 0, lean: 0, crank: 0, wheel: 0, dist: 0, y: 0, vy: 0, pitch: 0, shake: 0, bump: 0, brake: 0, pedal: 0, coasting: false, yawRate: 0, acc: 0, foot: true, squeal: 0, alt: 0, air: false, thrust: 0, engine: 0, idle: 0, slip: 0, skid: 0, load: 0, jolt: 0, scrape: 0, sore: 0, tilt: 0, tiltV: 0, nose: 0, noseV: 0, push: 0 });
     this.surf = this.world.surfaceAt(x, z); this.y = this.world.groundY(x, z); this.events = [];
   }
   /** input: steer -1..1, pedal 0..1 (over 1 = hurry), brake 0..1, back: bool */

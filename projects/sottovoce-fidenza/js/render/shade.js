@@ -80,6 +80,10 @@ void pose(inout vec3 p,inout vec3 n,int part){ vec4 L=limb(-1.),R=limb(1.); floa
 #endif
 #ifdef CAR
 in vec4 aGo;   /* how far the wheels have turned, steering, lamps on, who is in (1 driver, 2 and braking); for bicycles the last one is the crank */
+
+#ifdef BODY
+in vec4 aAlt;   /* how the body leans on its springs: to the side, and nose up */
+#endif
 uniform vec4 uAxle; uniform vec2 uCrank; out vec3 vQ; flat out vec3 vE; flat out vec2 vG;
 void roll(inout vec3 p,inout vec3 n,int k){ if(k==5){ rx(p,n,uCrank,-aGo.w); return; } if(k==0)return; vec2 o=vec2(uAxle.z,k<3?uAxle.x:uAxle.y); rx(p,n,o,-aGo.x); if(k<3)ry(p,n,vec2(k==1?-uAxle.w:uAxle.w,o.y),-aGo.y); }
 #endif
@@ -99,7 +103,11 @@ void main(){ vec3 p=position; vec3 n=normal; vC=aCol; vD=aDat;
   pose(p,n,int(aDat.w*255.+.5));
 #endif
 #ifdef CAR
-  { int k=int(aDat.w*255.+.5); float g=aDat.z*255.; roll(p,n,k); vQ=p; vG=aGo.zw; if(aGo.z<.5&&g>246.5&&g<248.5)vD.z=0.; vec3 e=(cameraPosition-aPos.xyz)/aTint.w; float c=cos(aPos.w),s=sin(aPos.w); vE=vec3(e.x*c-e.z*s,e.y,e.x*s+e.z*c); }
+  { int k=int(aDat.w*255.+.5); float g=aDat.z*255.; roll(p,n,k); vQ=p;
+#ifdef BODY
+    if(k==0){ rx(p,n,vec2(.34,0.),aAlt.y); float c=cos(aAlt.x),s=sin(aAlt.x); vec2 b=vec2(p.x,p.y-.34); p.xy=vec2(b.x*c-b.y*s,b.x*s+b.y*c+.34); n.xy=vec2(n.x*c-n.y*s,n.x*s+n.y*c); }
+#endif
+    vG=aGo.zw; if(aGo.z<.5&&g>246.5&&g<248.5)vD.z=0.; vec3 e=(cameraPosition-aPos.xyz)/aTint.w; float c=cos(aPos.w),s=sin(aPos.w); vE=vec3(e.x*c-e.z*s,e.y,e.x*s+e.z*c); }
 #endif
 #ifdef INST
   float c=cos(aPos.w),s=sin(aPos.w); p*=aTint.w; p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); n=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);

@@ -45,6 +45,9 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
 - `v` è la velocità in avanti, `slip` quella di lato. Le gomme la consumano fino a `grip`; il freno a mano abbassa il limite.
 - Gli ostacoli con `who` sono persone, quelli con `a` auto in moto. Le persone non spingono l'auto: si scansano in `Life.#aside()`.
 - La tua auto è disegnata da `props.js` insieme alle altre, non da `rider.js`, che tiene solo la telecamera.
+- `tilt` e `nose` (rollio e beccheggio) passano a `shade.js` in `aAlt`, parte `BODY`: si inclina solo la carrozzeria, non le ruote.
+- `js/render/trail.js`: segni (40 s) e sbuffi, due riserve fisse riscritte in tondo. Nulla viene disegnato se non c'è nulla da mostrare.
+- In `cars.py` lo specchietto sinistro esce con il numero di parte sbagliato (255); `mount()` lo rimette a 0.
 - Gli altri mezzi non cambiano.
 
 ## Strade ed erba

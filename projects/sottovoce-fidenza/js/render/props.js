@@ -14,7 +14,7 @@ export function thin(m, cell) {
 /** A car on its four wheels. The wheel is modelled once, outer face to the right, radius .31; each car has its own axles [front, rear, radius, half track]. */
 export function mount(car, wheel, [zf, zr, r, half]) {
   const s = r / 0.31, n = car.pos.length / 3, m = wheel.pos.length / 3, N = n + m * 4, grow = (k, w) => { const a = new car[k].constructor(N * w); a.set(car[k]); for (let i = 0; i < 4; i++) a.set(wheel[k], (n + i * m) * w); return a; };
-  const o = { ...car, pos: grow('pos', 3), nor: grow('nor', 4), uv: grow('uv', 2), col: grow('col', 4), dat: grow('dat', 4), idx: new Uint16Array(car.idx.length + wheel.idx.length * 4) }; o.idx.set(car.idx);
+  const o = { ...car, pos: grow('pos', 3), nor: grow('nor', 4), uv: grow('uv', 2), col: grow('col', 4), dat: grow('dat', 4), idx: new Uint16Array(car.idx.length + wheel.idx.length * 4) }; o.idx.set(car.idx); for (let i = 0; i < n; i++) o.dat[i * 4 + 3] = 0;   // all of this is body: the models mark the left mirror as if it were a wheel
   for (let i = 0; i < 4; i++) { const side = i % 2 ? 1 : -1, z = i < 2 ? zf : zr, b = n + i * m; for (let j = b; j < b + m; j++) { o.pos[j * 3] = side * (half + o.pos[j * 3] * s); o.pos[j * 3 + 1] = r + o.pos[j * 3 + 1] * s; o.pos[j * 3 + 2] = z + side * o.pos[j * 3 + 2] * s; o.nor[j * 4] *= side; o.nor[j * 4 + 2] *= side; o.dat[j * 4 + 3] = i + 1; } for (let j = 0; j < wheel.idx.length; j++) o.idx[car.idx.length + i * wheel.idx.length + j] = wheel.idx[j] + b; }
   return o;
 }
@@ -23,13 +23,14 @@ class Pair {
   constructor(near, far, r) { this.a = near; this.b = far; this.r2 = r * r; } get n() { return [this.a.n, this.b.n]; } set n(v) { this.a.n = v ? v[0] : 0; this.b.n = v ? v[1] : 0; }
   start() { this.a.n = this.b.n = 0; } end() { this.a.end(); this.b.end(); } put(x, y, z, ...q) { const dx = x - Pair.x, dz = z - Pair.z; (dx * dx + dz * dz < this.r2 ? this.a : this.b).put(x, y, z, ...q); }
 }
+const FLAT = [0, 0, 0, 0];
 class Batch {
   constructor(scene, m, mat, depth, cap, order = 0, dressed = false) {
     const g = this.g = new T.InstancedBufferGeometry(), s = geometry(m); for (const k in s.attributes) g.setAttribute(k, s.attributes[k]); g.setIndex(s.index); this.pos = new Float32Array(cap * 4); this.tint = new Float32Array(cap * 4); this.go = new Float32Array(cap * 4); this.cap = cap; this.n = 0; this.live = ['aPos', 'aTint', 'aGo']; const own = [this.pos, this.tint, this.go]; if (dressed) { this.live.push('aAlt'); own.push(this.alt = new Float32Array(cap * 4)); }
     for (const [i, a] of own.entries()) { const k = this.live[i]; const q = new T.InstancedBufferAttribute(a, 4); q.setUsage(T.DynamicDrawUsage); g.setAttribute(k, q); } g.instanceCount = 0; this.tris = m.idx.length / 3; this.mesh = new T.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = order; if (depth) this.mesh.userData.depth = depth; this.mesh.visible = false; scene.add(this.mesh);
   }
   start() { this.n = 0; }
-  put(x, y, z, yaw, s = 1, c = null, a = 0, b = 0, d = 0, e = 0, look = null) { if (this.n >= this.cap) return; const i = this.n++ * 4; this.pos[i] = x; this.pos[i + 1] = y; this.pos[i + 2] = z; this.pos[i + 3] = yaw; const t = this.tint; t[i] = c ? c[0] : 0.5; t[i + 1] = c ? c[1] : 0.5; t[i + 2] = c ? c[2] : 0.5; t[i + 3] = s; this.go[i] = a; this.go[i + 1] = b; this.go[i + 2] = d; this.go[i + 3] = e; if (this.alt && look) this.alt.set(look, i); }
+  put(x, y, z, yaw, s = 1, c = null, a = 0, b = 0, d = 0, e = 0, look = null) { if (this.n >= this.cap) return; const i = this.n++ * 4; this.pos[i] = x; this.pos[i + 1] = y; this.pos[i + 2] = z; this.pos[i + 3] = yaw; const t = this.tint; t[i] = c ? c[0] : 0.5; t[i + 1] = c ? c[1] : 0.5; t[i + 2] = c ? c[2] : 0.5; t[i + 3] = s; this.go[i] = a; this.go[i + 1] = b; this.go[i + 2] = d; this.go[i + 3] = e; if (this.alt) this.alt.set(look || FLAT, i); }
   end() { this.g.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) for (const k of this.live) { const q = this.g.attributes[k]; q.clearUpdateRanges?.(); q.addUpdateRange?.(0, this.n * 4); q.needsUpdate = true; } }
 }
 function leafPicture(fir) { // painted here: a spray of leaves, or of needles
@@ -51,9 +52,9 @@ export class Props {
     this.set = set; const [th, pe, tr, tf] = await Promise.all(['things', 'people', 'trees', 'traffic'].map((k) => loadModel(`${this.base}models/${k}.svm`))), s = this.eng.scene, D = { INST: 1 };
     const mat = wallMat({ defines: D }), dep = depthMat(D), P = { INST: 1, PEOPLE: 1 }, pmat = wallMat({ defines: P }), pdep = depthMat(P), L = { INST: 1, LEAF: 1 }; U.uLeaf.value = leafPicture(false); const firU = { value: leafPicture(true) }, one = { value: 1 }, fa = { value: new T.Vector3(0.13, 0.21, 0.13) }, fb = { value: new T.Vector3(0.20, 0.29, 0.17) };
     const leaf = wallMat({ defines: L, frag: LEAF_FRAG, side: T.DoubleSide }), ld = depthMat(L), firL = wallMat({ defines: L, frag: LEAF_FRAG, side: T.DoubleSide, uniforms: { uLeaf: firU, uLeafK: one, uLeafA: fa, uLeafB: fb } }), firD = depthMat(L); firD.uniforms.uLeaf = firU; firD.uniforms.uLeafK = one;
-    const C = { INST: 1, CAR: 1 }, turning = ({ axle, cab = [0, 99, 1, 0.8], roof = 1.4, crank = [0.29, 0.08] }) => { const u = { uAxle: { value: new T.Vector4(...axle) }, uCab: { value: new T.Vector4(...cab) }, uTop: { value: roof }, uCrank: { value: new T.Vector2(...crank) } }; return [wallMat({ defines: C, uniforms: u }), depthMat(C, T.DoubleSide, u)]; };   // things with wheels
+    const turning = ({ axle, cab = [0, 99, 1, 0.8], roof = 1.4, crank = [0.29, 0.08] }, C = { INST: 1, CAR: 1 }) => { const u = { uAxle: { value: new T.Vector4(...axle) }, uCab: { value: new T.Vector4(...cab) }, uTop: { value: roof }, uCrank: { value: new T.Vector2(...crank) } }; return [wallMat({ defines: C, uniforms: u }), depthMat(C, T.DoubleSide, u)]; };   // things with wheels
     for (const k in SMALL) { const two = (m, c, r, cap, a = mat, d = dep) => new Pair(new Batch(s, m, a, d, cap), new Batch(s, thin(m, c), a, d, cap), r); this.two = two; if (k === 'bike') { const [m, d] = turning(pe.extra.bike); this.b.bike = two(pe.bike, 0.05, 16, 60, m, d); } else if (['chair', 'table', 'parasol', 'bench', 'lantern', 'planter', 'laundry', 'kiosk', 'fountain'].includes(k)) this.b[k] = two(th[k], 0.05, 18, 160); else this.b[k] = new Batch(s, th[k], mat, k === 'dove' ? null : dep, 160); }
-    for (const k of FLEET) { const e = tf.extra[k], [m, d] = turning(e), w = `wheel_${e.wheel}`; this.b[k] = new Pair(new Batch(s, mount(tf[k], tf[w], e.axle), m, d, 90), new Batch(s, mount(tf[`${k}_far`], tf[`${w}_far`], e.axle), m, d, 90), 18); }
+    for (const k of FLEET) { const e = tf.extra[k], [m, d] = turning(e, { INST: 1, CAR: 1, BODY: 1 }), w = `wheel_${e.wheel}`; this.b[k] = new Pair(new Batch(s, mount(tf[k], tf[w], e.axle), m, d, 90, 0, true), new Batch(s, mount(tf[`${k}_far`], tf[`${w}_far`], e.axle), m, d, 90, 0, true), 18); }
     /* 2: AdditiveBlending, not in the reduced three.js */ const beam = wallMat({ defines: D, frag: BEAM_FRAG }); Object.assign(beam, { transparent: true, blending: 2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); this.b.beam = new Batch(s, BEAM, beam, null, 12, 6);
     for (const k of ['coach', 'cab', 'mast']) this.b[k] = new Batch(s, tf[k], mat, dep, k === 'mast' ? 60 : 8);
     for (const k of ['lime', 'plane', 'poplar', 'fir']) { const f = k === 'fir'; this.b[k] = new Batch(s, tr[k], mat, dep, 40); this.b[k + 'L'] = new Batch(s, tr[k + '_leaf'], f ? firL : leaf, f ? firD : ld, 40); this.b[k + 'F'] = new Batch(s, tr[k + '_far'], mat, null, 700, 1); this.b[k + 'FL'] = new Batch(s, tr[k + '_far_leaf'], f ? firL : leaf, null, 700, 1); }
@@ -83,9 +84,9 @@ export class Props {
   /** Moving things, every frame. */
   live(life, me, dt) {
     const bk = this.b.bike, um = this.b.umbrella, bm = this.b.beam; for (const k of PEOPLE) this.b[k].start(); um.start(); bm.start(); Pair.x = me.x; Pair.z = me.z; bk.n = this.bikeBase; for (const k of FLEET) this.b[k].n = this.b[k].base;
-    if (me.k.car && !me.unseen) { this.b[me.kind].put(me.x, me.y, me.z, -me.h, 1, me.paint, me.wheel, me.steer, 1, me.brake > 0.1 ? 2 : 1); if (this.night) bm.put(me.x, me.y, me.z, -me.h); }
+    if (me.k.car && !me.unseen) { this.b[me.kind].put(me.x, me.y, me.z, -me.h, 1, me.paint, me.wheel, me.steer, 1, me.brake > 0.1 ? 2 : 1, [me.tilt, me.nose, 0, 0]); if (this.night) bm.put(me.x, me.y, me.z, -me.h); }
     for (const a of life.a) {
-      const h = -a.h; if (a.kind === 'car') { this.b[a.m].put(a.x, 0, a.z, h, 1, a.c, (a.roll || 0) / 0.32, a.steer || 0, 1, a.brake ? 2 : 1); if (this.night) bm.put(a.x, 0, a.z, h); continue; }
+      const h = -a.h; if (a.kind === 'car') { this.b[a.m].put(a.x, 0, a.z, h, 1, a.c, (a.roll || 0) / 0.32, a.steer || 0, 1, a.brake ? 2 : 1, [a.tilt || 0, a.nose || 0, 0, 0]); if (this.night) bm.put(a.x, 0, a.z, h); continue; }
       if (a.kind === 'bike') { bk.put(a.x, a.y, a.z, h, a.size, a.bc, (a.roll || 0) / 0.335, 0, 1, a.ph); this.b[a.m].put(a.x, a.y, a.z, h, a.size, a.c, a.ph, 1, 2, 0, a.look4); continue; }
       const go = [a.ph, Math.min(1, a.v / 1.0), 0, a.umbrella ? 2 : a.look > 0 ? 1 : 0, a.look4]; this.b[a.m].put(a.x, a.y, a.z, h, a.size, a.c, ...go); if (a.umbrella && Math.hypot(a.x - me.x, a.z - me.z) < 90) um.put(a.x, a.y, a.z, h, a.size, a.umbrella, ...go);
     }

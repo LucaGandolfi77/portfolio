@@ -7,6 +7,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 ### Added
 
 - Le auto parcheggiate si guidano: pulsante o tasto F per salire e scendere, freno a mano, sbandata, retromarcia, urti contro muri e auto, telecamera che segue da dietro, motore, gomme e clacson. Ogni forma d'auto si comporta a modo suo.
+- In auto la carrozzeria si inclina in curva e in frenata, le sbandate lasciano segni e fumo sull'asfalto e lo sterrato alza polvere.
 - Un'auto parcheggiata vicino a ogni punto di partenza.
 - Davanti a un'auto i passanti si scansano, e l'auto frena comunque da sola: nessuno si fa male.
 - Dodici figure nuove per i passanti, scolpite con volto, mani, capelli e pieghe degli abiti: dal ragazzo alla nonna, vestite secondo stagione e tempo, con ombrelli e impermeabili sotto la pioggia.
@@ -20,6 +21,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Fixed
 
+- Lo specchietto sinistro delle auto in movimento girava con le ruote, staccato dalla carrozzeria.
 - L'asfalto e i marciapiedi sfarfallavano dove due strade si incontrano: i pezzi sovrapposti ora combaciano.
 - L'erba cresceva anche su lastre, ghiaia e asfalto e spuntava a scatti: ora sta solo sul prato e cresce gradualmente avvicinandosi.
 - Auto e treno avevano le superfici rovesciate: si vedeva attraverso le fiancate.
