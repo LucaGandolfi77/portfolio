@@ -59,6 +59,14 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
 - `js/render/beacon.js` disegna colonna, cerchio e frecce; `life.call()` mette chi aspetta il taxi. Partire da un altro luogo lascia il lavoro.
 - Nel salvataggio: `purse` (euro) e `best` (`gara.mezzo`: secondi).
 
+## Bottega
+
+- `js/data/shop.js`: merce, prezzi e regole (`choose`, `worn`, `tidy`). Un lavoretto rende 10-20 €. Nulla cambia velocità o tenuta.
+- `look()` in `main.js` applica tutto. La giacca passa da `Rider.dress()`; `Rider.lacquer()` ridipinge i vertici di smalto riconoscendoli dal colore
+  originale: se in Blender cambia lo smalto di bici o motorino, vanno cambiati i due colori di riferimento lì dentro.
+- La vernice si applica all'auto quando sali; `own` sull'auto parcheggiata e `bike.factory` ricordano il colore di fabbrica.
+- Nel salvataggio: `own` (comprati) e `wear` (in uso).
+
 ## Minimappa
 
 - `js/app/mini.js`: la città è disegnata una volta sola da `Folded.ground()` su una tela da 2240×1160 (circa 10 MB), poi solo spostata e girata.

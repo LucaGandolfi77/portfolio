@@ -24,6 +24,7 @@ import { Landmarks } from '../render/landmarks.js';
 import { U } from '../render/shade.js';
 import { Sound } from '../audio/sound.js';
 import { Input } from './input.js';
+import { GOODS, KINDS, HORNS, worn, choose } from '../data/shop.js';
 import { Folded } from './map.js';
 import { Mini } from './mini.js';
 const COARSE = () => matchMedia('(pointer: coarse)').matches;
@@ -48,20 +49,21 @@ const halted = () => { if (Math.hypot(bike.v, bike.slip) < 2) return true; say(L
 function out(mode) { garage.leave(bike, mode); A.park = null; props.last = null; rider.snap(); input.hand = false; lens(); say(''); dressHud(); }
 function board() {
   if (bike.mode === 'car') { if (!halted()) return; store.mode = 'foot'; out('foot'); save(); return; }
-  const c = bike.mode === 'jet' ? null : garage.near(bike.x, bike.z); if (!c) return; if (A.auto) setAuto(false, true); garage.take(bike, c); A.park = null; props.last = null; rider.snap(); dressHud(); if (!A.drove) { A.drove = true; say(COARSE() ? L.carHint : L.carKeys, 9000); }
+  const c = bike.mode === 'jet' ? null : garage.near(bike.x, bike.z); if (!c) return; if (A.auto) setAuto(false, true); garage.take(bike, c); look(); A.park = null; props.last = null; rider.snap(); dressHud(); if (!A.drove) { A.drove = true; say(COARSE() ? L.carHint : L.carKeys, 9000); }
 }
 function setView(v) { store.view = v; rider.snap(); dressHud(); save(); }
 function modeSheet() { const done = (f) => (k) => { f(k); document.activeElement?.blur(); setTimeout(() => $('sheet').close(), 160); }; sheet(L.mode, pick(L.mode, names(L.modes, ORDER), bike.mode === 'car' ? null : store.mode, done((k) => setMode(k))), pick(L.view, names(L.views, ['first', 'third']), store.view, done(setView))); $('sBody').querySelector('h3').hidden = true; }
 const step = (s, k) => { $('cStep').textContent = s; if (k !== undefined) { $('cBar').firstElementChild.style.width = `${k * 100}%`; $('cBar').setAttribute('aria-valuenow', Math.round(k * 100)); } };
 function broken(m) { step(m); $('cBar').hidden = true; const b = document.createElement('button'); b.className = 'stamp'; b.type = 'button'; b.textContent = L.retry; b.onclick = () => location.reload(); $('cStep').after(b); }
 /* ---- light and weather */
-function day() { bike.wet = store.weather === 'rain'; eng.setDay(store.season, store.hour, store.weather); props.season(store.season, store.hour, store.weather); air.mood(store.season, store.hour, store.weather); life.mood(store); life.full = false; listen.mood(store); rider.dress(store.season); stub(true); save(); }
+function day() { bike.wet = store.weather === 'rain'; eng.setDay(store.season, store.hour, store.weather); props.season(store.season, store.hour, store.weather); air.mood(store.season, store.hour, store.weather); life.mood(store); life.full = false; listen.mood(store); look(); stub(true); save(); }
 let shown = ''; function stub(force) { let s = SQUARES.find((p) => Math.hypot(p[1] - bike.x, p[2] - bike.z) < p[3])?.[0] || world.streetName(bike.x, bike.z); if (!s) { let d = 420; s = L.street; for (const p of PLACES) { const k = Math.hypot(p.x - bike.x, p.z - bike.z); if (k < d) { d = k; s = L.places[p.id]; } } } if (s !== shown || force) { shown = s; $('street').textContent = s; $('mood').textContent = `${L.hours[store.hour]}, ${L.seasons[store.season].toLowerCase()}, ${L.weathers[store.weather].toLowerCase()}`; } }
 /* ---- moving about */
 function put(p) { leaveJob(true); if (bike.mode === 'car') out(store.mode); bike.place(p); rider.snap(); auto.guide = false; auto.line = null; setAuto(false, true); map.ride = null; life.a = []; life.full = false; props.last = null; listen.line = null; store.ink.push(NaN, NaN); lm.near(p.x, p.z, 700).catch(() => {}); }
 function setAuto(on, quiet) { A.auto = on; A.rejoin = 0; if (on && !auto.guide) auto.join(bike); if (!on) { auto.guide = false; map.ride = null; } $('bAuto').setAttribute('aria-pressed', on); if (!quiet) say(on ? L.autoOn : L.autoOff); }
 function guided(id) { const r = RIDES.find((v) => v.id === id); put({ x: r.via[0][0], z: r.via[0][1], h: 0 }); if (!auto.follow(r.via)) return; const p = auto.line.p; bike.place({ x: p[0], z: p[1], h: Math.atan2(p[4] - p[0], -(p[5] - p[1])) }); A.auto = true; $('bAuto').setAttribute('aria-pressed', true); map.ride = p; A.tour = id; closeAll(); say(L.ridesT[id].join('. ')); }
-const ring = () => { if (bike.mode === 'car') { sound.once('horn', 0.34, 0.8); bike.bell = 0.5; return; } if (store.mode === 'foot' || store.mode === 'jet') return; if (store.mode === 'moped') sound.once('horn', 0.28); else sound.once('bell', 0.5, (store.mode === 'kick' ? 1.18 : 0.98) + Math.random() * 0.04); bike.bell = 0.5; };
+const honk = (g, k) => { const h = worn(store, 'horn'); if (!h) sound.once('horn', g, k); else for (const [t, r] of HORNS[h.name]) setTimeout(() => sound.once('horn', g * 0.8, k * r), t * 1000); };
+const ring = () => { if (bike.mode === 'car') { honk(0.34, 0.8); bike.bell = 0.5; return; } if (store.mode === 'foot' || store.mode === 'jet') return; if (store.mode === 'moped') honk(0.28, 1); else sound.once('bell', 0.5, (store.mode === 'kick' ? 1.18 : 0.98) + Math.random() * 0.04); bike.bell = 0.5; };
 /* ---- odd jobs: the rules are in sim/jobs.js, here the words, the sounds and the purse */
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, bestOf = (id) => store.best[`${id}.${bike.mode}`];
 function startJob(id) { closeAll(); if (A.auto) setAuto(false, true); jobs.start(id, bike); jobPanel(); }
@@ -82,9 +84,16 @@ function work(dt) {
   }
   life.call(jobs.guest); if (tick % 6 === 0 || !$('job').hidden !== !!jobs.on) jobPanel(); beacon.update(jobs, bike);
 }
+/* the little shop: js/data/shop.js has goods, prices and rules */
+/* the sun makes cloth and car paint brighter than the sample on paper: hence the 0.82 */
+function look() { const coat = worn(store, 'coat')?.color; rider.dress(store.season, coat === undefined ? null : [16, 8, 0].reduce((s, n) => s | Math.round((coat >> n & 255) * 0.82) << n, 0)); rider.lacquer(worn(store, 'ride')?.color ?? null); if (bike.mode === 'car') { const c = worn(store, 'car')?.color; bike.paint = c === undefined ? bike.factory : [c >> 16 & 255, c >> 8 & 255, c & 255].map((v) => v / 255 * 0.82); } }
+function shopSheet() {
+  const row = (kind, id, name, color, note, off) => { const use = (store.wear[kind] || null) === id, b = el('button', { type: 'button', disabled: off, onclick: () => { const r = choose(store, kind, id), top = $('sheet').scrollTop; look(); save(); if (r === 'bought') sound.once('bell', 0.4, 1.2); else if (kind === 'horn') honk(0.28, 1); shopSheet(); $('sheet').scrollTop = top; $('sBody').querySelector(`[data-id="${id || kind}"]`)?.focus({ preventScroll: true }); } }, el('i', { style: color === null ? '' : `background:#${color.toString(16).padStart(6, '0')}` }), el('span', { textContent: name }), el('small', { textContent: use ? L.inUse : note })); b.dataset.id = id || kind; b.setAttribute('aria-pressed', use); return b; };
+  sheet(L.shop, el('p', {}, el('b', { textContent: L.have(store.purse) }), ` · ${L.shopNote}`), ...KINDS.flatMap((k) => [el('h3', { textContent: L.shopKinds[k] }), el('div', { className: 'goods', role: 'group', ariaLabel: L.shopKinds[k] }, row(k, null, L.plainOne[k], null, '', false), ...GOODS.filter((g) => g.kind === k).map((g) => { const mine = store.own.includes(g.id), gap = g.price - store.purse; return row(k, g.id, L.goods[g.name], g.color, mine ? L.mine : gap > 0 ? `${g.price} € · ${L.missing(gap)}` : `${g.price} €`, !mine && gap > 0); }))]), el('button', { className: 'plain', type: 'button', textContent: L.toJobs, onclick: jobSheet }));
+}
 function jobSheet() {
   const b = (id, n, d) => el('button', { type: 'button', onclick: () => startJob(id) }, el('b', { textContent: n }), el('span', { textContent: d })), now = jobs.on && jobs.step !== 'done' ? [el('button', { className: 'stamp', type: 'button', textContent: L.jobStop, onclick: () => { leaveJob(); closeAll(); } })] : [];
-  sheet(L.jobs, el('p', { textContent: L.jobsNote }), el('p', {}, `${L.purse}: `, el('b', { textContent: `${store.purse} €` })), ...now, el('div', { className: 'list' }, ...['post', 'taxi'].map((k) => b(k, ...L.jobsT[k]))), el('h3', { textContent: L.races }), el('div', { className: 'list' }, ...RACES.map((r) => b(r.id, L.racesT[r.id], `${bike.mode === 'car' ? L.car : L.modes[bike.mode]} · ${bestOf(r.id) ? `${L.record} ${clock(bestOf(r.id))}` : L.noRecord}`))));
+  sheet(L.jobs, el('p', { textContent: L.jobsNote }), el('p', {}, `${L.purse}: `, el('b', { textContent: `${store.purse} €` })), el('button', { className: 'stamp', type: 'button', id: 'shop', textContent: L.shop, onclick: shopSheet }), ...now, el('div', { className: 'list' }, ...['post', 'taxi'].map((k) => b(k, ...L.jobsT[k]))), el('h3', { textContent: L.races }), el('div', { className: 'list' }, ...RACES.map((r) => b(r.id, L.racesT[r.id], `${bike.mode === 'car' ? L.car : L.modes[bike.mode]} · ${bestOf(r.id) ? `${L.record} ${clock(bestOf(r.id))}` : L.noRecord}`))));
 }
 /* ---- panels */
 const modal = () => $('sheet').open || $('card').open || !$('mapV').hidden || state === 'photo' || state !== 'ride' && state !== 'photo';

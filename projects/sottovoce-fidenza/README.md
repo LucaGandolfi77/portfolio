@@ -29,7 +29,7 @@ diventa una storia di due o tre righe, che cambia con ora, stagione e tempo.
 - Ogni auto parcheggiata si può guidare: ti avvicini, sali, e la lasci dove vuoi. Freno a mano, sbandate, urti contro muri e altre
   auto; davanti alle persone frena sempre da sola, e loro si scansano: nessuno si fa male. Ce n'è una vicino a ogni partenza.
 - Lavoretti: consegne, taxi e tre gare a tempo, con frecce sulla strada e un cerchio dove fermarsi. Non si perde mai: chi è svelto e
-  non urta guadagna di più. Per ora i soldi si contano soltanto, non si spendono.
+  non urta guadagna di più. I soldi, finti, si spendono in bottega: giacche, colori per i mezzi e per l'auto, clacson.
 - 41 bar, ristoranti, gelaterie e panifici veri, con il loro nome: si cercano dalla mappa e si parte dalla porta.
 - Sei ore del giorno, quattro stagioni, sereno, velato, nebbia e pioggia.
 - Minimappa che gira con te e mappa apribile con la strada già fatta, cartoline fotografiche, italiano e inglese, uso senza rete.

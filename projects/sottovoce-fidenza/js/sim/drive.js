@@ -56,10 +56,10 @@ export class Garage {
   /** The nearest parked car whose side is within arm's reach: { k, o, d } or null. */
   near(x, z, reach = 1.5) { let best = null; for (const k of CARS) for (const o of this.things[k] || []) { const dx = x - o.x, dz = z - o.z; if (Math.abs(dx) > 5 || Math.abs(dz) > 5) continue; const K = SPEC[k], a = clamp(dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw), -K.arm, K.arm), d = Math.hypot(dx - Math.sin(o.yaw) * a, dz - Math.cos(o.yaw) * a) - K.rad; if (d < reach && (!best || d < best.d)) best = { k, o, d }; } return best; }
   /** Get in: the car leaves its place and becomes the ride. */
-  take(b, { k, o }) { const l = this.things[k]; l.splice(l.indexOf(o), 1); for (const c of o.solid || []) this.w.dropCircle(c); const i = this.left.indexOf(o); if (i >= 0) this.left.splice(i, 1); b.board(k, { x: o.x, z: o.z, h: wrap(Math.PI - o.yaw) }, o.c); }
+  take(b, { k, o }) { const l = this.things[k]; l.splice(l.indexOf(o), 1); for (const c of o.solid || []) this.w.dropCircle(c); const i = this.left.indexOf(o); if (i >= 0) this.left.splice(i, 1); b.board(k, { x: o.x, z: o.z, h: wrap(Math.PI - o.yaw) }, o.c); b.factory = o.own || o.c; }
   /** Get out: the car stays here, you stand beside it, on the driver's side if there is room. */
   leave(b, mode = 'foot') {
-    const { x, z, h, kind, paint } = b, K = SPEC[kind], yaw = Math.PI - h, fx = Math.sin(h), fz = -Math.cos(h), o = { x, z, y: this.w.groundY(x, z), yaw, s: 1, c: paint, r: 1.2 }; o.solid = [-K.arm, 0, K.arm].map((d) => this.w.addCircle(x + fx * d, z + fz * d, K.rad)); (this.things[kind] ||= []).push(o); this.left.push(o);
+    const { x, z, h, kind, paint } = b, K = SPEC[kind], yaw = Math.PI - h, fx = Math.sin(h), fz = -Math.cos(h), o = { x, z, y: this.w.groundY(x, z), yaw, s: 1, c: paint, own: b.factory, r: 1.2 }; o.solid = [-K.arm, 0, K.arm].map((d) => this.w.addCircle(x + fx * d, z + fz * d, K.rad)); (this.things[kind] ||= []).push(o); this.left.push(o);
     let best = null; const D = K.rad + 0.45, E = K.arm + K.rad + 0.45; for (const [f, r] of [[0.2, -D], [0.2, D], [-1, -D], [-1, D], [-E, 0], [E, 0]]) { const p = { x: x + fx * f - fz * r, z: z + fz * f + fx * r }, q = { ...p }; this.w.push(q, 0.34); const far = Math.hypot(q.x - p.x, q.z - p.z) + (this.w.clear(x, z, q.x, q.z) ? 0 : 50); if (!best || far < best.far - 0.05) best = { far, ...q }; if (far < 0.02) break; }
     b.ride(mode); b.place({ x: best.x, z: best.z, h }); return o;
   }
