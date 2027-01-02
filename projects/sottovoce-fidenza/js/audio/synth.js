@@ -45,6 +45,7 @@ export const MAKE = {
   skid() { const t = 1.6, n = noise(t, 49), b = band(n, 1050, 9); band(n, 1340, 12, b, 0.8); band(n, 2150, 10, b, 0.35); band(n, 500, 1.2, b, 0.10); return level(loop(b, 0.2), 0.7); },
   crash() { const b = buf(0.7), n = noise(0.7, 50); strike(b, 0, 68, [[1, 1, 0.07], [2.3, 0.6, 0.05]]); strike(b, 0.004, 410, [[1, 0.35, 0.07], [1.47, 0.3, 0.05], [2.71, 0.25, 0.04], [4.13, 0.15, 0.03]]); for (let i = 0; i < b.length; i++) b[i] += n[i] * 0.55 * exp(-i / RATE * 24); return level(low(b, 3200), 0.8); },
   horn() { const b = buf(0.42); let p = 0; for (let i = 0; i < b.length; i++) { p += 415 / RATE; const e = min(1, i / 300) * min(1, (b.length - i) / 900); b[i] = Math.tanh((sin(TAU * p) + 0.5 * sin(TAU * p * 2) + 0.35 * sin(TAU * p * 3)) * 1.6) * e * (0.85 + 0.15 * sin(TAU * p / 8)); } return level(band(b, 1100, 0.6), 0.6); },
+  siren() { const b = buf(1.06); let p = 0; for (let i = 0; i < b.length; i++) { const t = i / RATE, n = t < 0.53 ? 0 : 1; p += (n ? 588 : 441) / RATE; const q = t - n * 0.53, e = min(1, q / 0.02) * min(1, (0.53 - q) / 0.03); b[i] = Math.tanh((sin(TAU * p) + 0.4 * sin(TAU * p * 2) + 0.2 * sin(TAU * p * 3)) * 1.3) * max(0, e); } return level(low(b, 2400), 0.6); },
   /* ---- the town */
   murmur() { // several people talking at once, no words
     const b = buf(9), V = [[118, 0], [205, 1], [135, 2], [188, 3]]; for (const [f0, s] of V) {

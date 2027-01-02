@@ -30,6 +30,7 @@ diventa una storia di due o tre righe, che cambia con ora, stagione e tempo.
   auto; davanti alle persone frena sempre da sola, e loro si scansano: nessuno si fa male. Ce n'è una vicino a ogni partenza.
 - Lavoretti: consegne, taxi e tre gare a tempo, con frecce sulla strada e un cerchio dove fermarsi. Non si perde mai: chi è svelto e
   non urta guadagna di più. I soldi, finti, si spendono in bottega: giacche, colori per i mezzi e per l'auto, clacson.
+- **Vigili**: in auto, se esageri, ti inseguono: paghi una multa (5, 10 o 18 € finti) o li semini. Non urtano nessuno e si spengono dalle impostazioni.
 - 41 bar, ristoranti, gelaterie e panifici veri, con il loro nome: si cercano dalla mappa e si parte dalla porta.
 - Sei ore del giorno, quattro stagioni, sereno, velato, nebbia e pioggia.
 - Minimappa che gira con te e mappa apribile con la strada già fatta, cartoline fotografiche, italiano e inglese, uso senza rete.
@@ -59,7 +60,7 @@ Nelle impostazioni: movimento ridotto, oscillazione della testa, campo visivo, a
 | **Stimato** | Porte, archi, finestre e proporzioni di Duomo, Porta, Municipio, Teatro e stazione | ricostruiti a occhio da fotografie con licenza libera |
 | **Stimato** | Larghezza di alcune strade, altezze mancanti, alveo dello Stirone, scavo del ponte romano | regole generali |
 | **Non c'è** | Rilievo del terreno: la città è piana. Di portici ci sono solo le arcate del Municipio. Mancano la Galleria Montanari e il sottopasso di Via Marconi | nessun dato nel repo |
-| **Inventato** | Colori, finestre e portoni delle altre case, altre botteghe, grafica delle insegne, tavolini e arredi, auto e dove sono parcheggiate (senza marca, con targhe che non dicono nulla), persone e abiti, voci e storie, lavoretti con paghe e destinazioni (vie vere, mai la porta di un locale vero) | questo progetto |
+| **Inventato** | Colori, finestre e portoni delle altre case, altre botteghe, grafica delle insegne, tavolini e arredi, auto e dove sono parcheggiate (senza marca, con targhe che non dicono nulla), persone e abiti, voci e storie, vigili e multe, lavoretti con paghe e destinazioni (vie vere, mai la porta di un locale vero) | questo progetto |
 
 Le facciate delle case comuni sono plausibili, non fedeli: chi ci abita non riconoscerà la propria finestra.
 

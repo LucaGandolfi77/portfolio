@@ -59,6 +59,16 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
 - `js/render/beacon.js` disegna colonna, cerchio e frecce; `life.call()` mette chi aspetta il taxi. Partire da un altro luogo lascia il lavoro.
 - Nel salvataggio: `purse` (euro) e `best` (`gara.mezzo`: secondi).
 
+## Vigili
+
+- `js/sim/watch.js`: regole e guida, senza grafica. `heat` va da 0 a 3,9 e il livello è la parte intera. Sale con velocità (oltre 56 km/h in città,
+  97 fuori), urti e persone fatte scansare; solo in auto. Scende da solo se non c'è un inseguimento.
+- Multa: un'auto entro 9,5 m che ti vede, e tu fermo per 1,6 s. Fuga: 8 s senza essere visto. Finché non ti hanno visto la prima volta ti cercano per 50 s.
+  Chi non è visto può correre senza allungare la fuga.
+- Le auto usano la stessa fisica di chi gioca (`Ride`, berlina bianca) e la strada di `way()`. All'arrivo si scarta una via troppo stretta (`#fits`).
+- `js/render/siren.js`: barra e bagliore, due chiamate di disegno e solo quando ci sono. Il lampeggio è a 1,7 Hz per lampada.
+- In gara (`jobs.on === 'race'`) o con `store.watch` spento non succede nulla.
+
 ## Bottega
 
 - `js/data/shop.js`: merce, prezzi e regole (`choose`, `worn`, `tidy`). Un lavoretto rende 10-20 €. Nulla cambia velocità o tenuta.

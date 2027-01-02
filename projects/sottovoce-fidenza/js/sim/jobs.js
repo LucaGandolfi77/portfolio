@@ -31,19 +31,19 @@ export function course(world, race) {
   const line = track(p.filter((v, i) => { const k = i - i % 2; return k < 2 || Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]) > 0.01; })), n = Math.round(line.len / 95), gates = []; for (let i = 1; i <= n; i++) { const q = pointAt(line, line.len * i / n); gates.push({ x: q.x, z: q.z, r: 9 }); }
   const s = pointAt(line, 0), f = pointAt(line, 6); return { line, gates, start: { x: s.x, z: s.z, h: Math.atan2(f.x - s.x, -(f.z - s.z)), r: 7 } };
 }
+/** The streets a car can reach without leaving them: the largest joined piece of the net. Beyond the railway there is another one. */
+export function mainNet(W) {
+  const seen = new Set(); let best = new Set(), bl = 0; for (const s of W.edges) { if (!open(s) || seen.has(s)) continue; const got = new Set([s]), q = [s]; let l = 0; seen.add(s); while (q.length) { const e = q.pop(); l += e.len; for (const n of [e.a, e.b]) for (const i of W.nodes[n].e) { const o = W.edges[i]; if (open(o) && !seen.has(o)) { seen.add(o); got.add(o); q.push(o); } } } if (l > bl) { bl = l; best = got; } } return best;
+}
 export class Jobs {
   constructor(world, garage, rnd = Math.random) { this.w = world; this.g = garage; this.rnd = rnd; this.ev = []; this.on = null; this.courses = {}; }
   /** id: 'post', 'taxi' or a race. */
   start(id, b) { this.stop(); const race = RACES.find((r) => r.id === id); Object.assign(this, { on: race ? 'race' : id, id, n: 0, t: 0, held: 0, wait: 0, pay: 0, tip: 0, bumps: 0, sore: 0, done: null, path: null, seek: 0 }); if (race) { this.c = this.courses[id] ||= course(this.w, race); this.step = 'line'; this.main = this.c.start; } else { this.step = 'pick'; this.main = this.#place(b, id === 'taxi' ? 160 : 130); } this.#aim(b, 0); this.ev.push({ t: 'start' }); }
   stop() { this.on = this.goal = this.path = this.main = null; this.wait = 0; }
   get guest() { return this.on === 'taxi' && this.step === 'pick' ? this.main.side : null; }
-  /* the streets a car can reach without leaving them: the largest joined piece of the net. Beyond the railway there is another one */
-  #net() {
-    const W = this.w, seen = new Set(); let best = new Set(), bl = 0; for (const s of W.edges) { if (!open(s) || seen.has(s)) continue; const got = new Set([s]), q = [s]; let l = 0; seen.add(s); while (q.length) { const e = q.pop(); l += e.len; for (const n of [e.a, e.b]) for (const i of W.nodes[n].e) { const o = W.edges[i]; if (open(o) && !seen.has(o)) { seen.add(o); got.add(o); q.push(o); } } } if (l > bl) { bl = l; best = got; } } return best;
-  }
   /** A named street about this far away, with room to stand beside it. */
   #place(b, far) {
-    const ok = [], air = far * 0.75; for (const e of this.net ||= this.#net()) { if (e.ring || !e.r.n || e.r.k === 'service' || e.len < 24) continue; const q = pointAt(e.t ||= track(e.p), e.len * (0.3 + 0.4 * this.rnd())); ok.push({ q, e, d: Math.abs(Math.hypot(q.x - b.x, q.z - b.z) - air) * (0.6 + 0.8 * this.rnd()) + (this.last === e.r.n ? 60 : 0) }); }
+    const ok = [], air = far * 0.75; for (const e of this.w.net ||= mainNet(this.w)) { if (e.ring || !e.r.n || e.r.k === 'service' || e.len < 24) continue; const q = pointAt(e.t ||= track(e.p), e.len * (0.3 + 0.4 * this.rnd())); ok.push({ q, e, d: Math.abs(Math.hypot(q.x - b.x, q.z - b.z) - air) * (0.6 + 0.8 * this.rnd()) + (this.last === e.r.n ? 60 : 0) }); }
     ok.sort((x, y) => x.d - y.d); let any = null; for (const { q, e } of ok.slice(0, 40)) for (const s of [1, -1]) { const o = s * (e.r.w / 2 + 0.95), p = { x: q.x - q.dz * o, z: q.z + q.dx * o }, c = { x: q.x, z: q.z }, g = { x: q.x, z: q.z, r: e.r.w / 2 + 4, name: e.r.n }; any ||= g; if (this.w.pushStatic({ ...p }, 0.4) || this.w.pushStatic(c, 1.2) || !this.w.clear(q.x, q.z, p.x, p.z)) continue; this.last = e.r.n; g.side = { x: p.x, z: p.z, h: Math.atan2(q.dz * s, q.dx * s), q: this.rnd() }; return g; }
     return any;
   }
