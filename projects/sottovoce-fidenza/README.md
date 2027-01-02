@@ -32,7 +32,7 @@ diventa una storia di due o tre righe, che cambia con ora, stagione e tempo.
   non urta guadagna di più. Per ora i soldi si contano soltanto, non si spendono.
 - 41 bar, ristoranti, gelaterie e panifici veri, con il loro nome: si cercano dalla mappa e si parte dalla porta.
 - Sei ore del giorno, quattro stagioni, sereno, velato, nebbia e pioggia.
-- Mappa apribile con la strada già fatta, cartoline fotografiche, italiano e inglese, uso senza rete.
+- Minimappa che gira con te e mappa apribile con la strada già fatta, cartoline fotografiche, italiano e inglese, uso senza rete.
 
 ## Comandi
 
@@ -45,7 +45,7 @@ diventa una storia di due o tre righe, che cambia con ora, stagione e tempo.
 | In auto | W, con Maiusc corre | A D | S, poi retromarcia | F sale e scende, Spazio freno a mano, H clacson; sul telefono tre pulsanti a destra |
 | Gamepad | grilletto destro | levetta sinistra | grilletto sinistro | A campanello, Y va da sé, B visuale; jetpack: dorsali per salire e scendere; auto: Y sale e scende, A freno a mano, levetta sinistra premuta clacson |
 
-Nelle impostazioni: movimento ridotto, oscillazione della testa, campo visivo, aiuto al manubrio, volumi, grafica.
+Nelle impostazioni: movimento ridotto, oscillazione della testa, campo visivo, aiuto al manubrio, minimappa, volumi, grafica.
 
 ## Vero, stimato, inventato
 

@@ -59,6 +59,11 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
 - `js/render/beacon.js` disegna colonna, cerchio e frecce; `life.call()` mette chi aspetta il taxi. Partire da un altro luogo lascia il lavoro.
 - Nel salvataggio: `purse` (euro) e `best` (`gara.mezzo`: secondi).
 
+## Minimappa
+
+- `js/app/mini.js`: la città è disegnata una volta sola da `Folded.ground()` su una tela da 2240×1160 (circa 10 MB), poi solo spostata e girata.
+  Con «Movimento ridotto» resta con il nord in alto. Non prende tocchi: lì sotto si guida.
+
 ## Strade ed erba
 
 - Due superfici alla stessa quota e con immagine diversa sfarfallano. In `ground.js` asfalto e strisce prendono l'immagine dalla posizione
