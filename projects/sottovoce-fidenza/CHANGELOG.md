@@ -18,6 +18,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 ### Fixed
 
 - Auto e treno avevano le superfici rovesciate: si vedeva attraverso le fiancate.
+- Aprendo il gioco di notte o con la pioggia si vedeva solo il cielo: ora la città appare subito.
 
 ## [0.2.0] - 2026-12-24
 

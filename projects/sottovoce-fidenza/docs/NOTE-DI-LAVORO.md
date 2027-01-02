@@ -47,8 +47,8 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
   I colori di ciascuno vengono da `Life.dress()`.
 - Auto: una carrozzeria e una ruota sola, montata quattro volte da `mount()` al caricamento. Dietro i vetri non c'è geometria:
   `inside()` nel fragment shader disegna sedili, volante e guidatore.
-- Difetto noto, precedente a questo lavoro: aprendo il gioco con notte o pioggia già salvate si vede solo il cielo, perché la mappa
-  delle ombre non viene mai preparata (`#shadow` in `engine.js`). Passando da giorno a notte funziona.
+- La mappa delle ombre va preparata nel costruttore di `engine.js` anche quando non serve: senza, chi apre il gioco di notte o con
+  la pioggia vede solo il cielo.
 
 ## Stato al 24 dicembre 2026
 
