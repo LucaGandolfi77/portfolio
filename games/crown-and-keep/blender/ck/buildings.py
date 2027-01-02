@@ -1,7 +1,7 @@
 """Buildings of the realm. Footprints: one tile = 2 units; the front faces +Z."""
 import math
 import numpy as np
-from .geo import PLAIN, TEAM, GLOW, METAL, TEAMDARK, LEAF, shade
+from .geo import Tint, PLAIN, TEAM, GLOW, METAL, TEAMDARK, LEAF, shade
 from .kit import *
 
 
@@ -222,7 +222,7 @@ def farm(lod):
                 h = k.rng.uniform(.62, .82)
                 dx, dz = math.cos(a) * .13, math.sin(a) * .13
                 xx, zz = x + k.rng.uniform(-.07, .07), z + k.rng.uniform(-.07, .07)
-                c0, c1 = 0x8d8a3a, k.tone(0xdcb450, .10)
+                c0, c1 = Tint(0x8d8a3a, 'none'), k.tone(Tint(0xdcb450, 'none'), .10)
                 k.set(c1, LEAF)
                 ids = [k.vert((xx - dx, .08, zz - dz), color=c0), k.vert((xx + dx, .08, zz + dz), color=c0), k.vert((xx + dx * 1.7, h, zz + dz * 1.7)), k.vert((xx - dx * 1.3, h * .95, zz - dz * 1.3))]
                 k.face(*ids), k.face(*reversed(ids))

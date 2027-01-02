@@ -8,7 +8,11 @@ import type { World } from '../src/sim/World';
 
 /** As slow as somebody with a phone in their hands: one thing at a time, a few seconds apart. */
 export const CASUAL: AIProfile = {
-  thinkInterval: 4, trainDelay: 2.4, villagers: 0.8, armyCap: 0.8, waveDelay: 1.5, waveSize: 1.2, buildEvery: 14, crews: 1, towers: 0, research: 60, retreats: false, power: 30, sites: 300,
+  thinkInterval: 4, trainDelay: 2.4, villagers: 0.8, armyCap: 0.8, waveDelay: 1.5, waveSize: 1.2, buildEvery: 14, crews: 1, towers: 0, research: 60, retreats: false, power: 30, sites: 300, patrols: [3, 3], spares: 0,
+};
+/** The first match of somebody who has never played one of these games: slower still, few people, few soldiers, nothing upgraded. */
+export const BEGINNER: AIProfile = {
+  thinkInterval: 8, trainDelay: 5, villagers: 0.55, armyCap: 0.5, waveDelay: 2.4, waveSize: 0.8, buildEvery: 28, crews: 1, towers: 0, research: 240, retreats: false, power: 120, sites: 600, patrols: [1, 1], spares: 0,
 };
 
 export class Bot {

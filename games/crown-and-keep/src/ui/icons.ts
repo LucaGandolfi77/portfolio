@@ -61,6 +61,7 @@ export const ICONS = {
   power: svg('<path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.500 2.500M16.500 16.500 19 19M19 5l-2.500 2.500M7.500 16.500 5 19"/><path d="m12 8 1.200 2.800L16 12l-2.800 1.200L12 16l-1.200-2.800L8 12l2.800-1.200z"/>'),
   bell: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4M12 3v2"/>'),
   mill: svg('<path d="M9 21l1.500-9h3L15 21zM12 10 5 4M12 10l7-6M12 10l-7 5M12 10l7 5"/>'),
+  dice: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01" stroke-width="2.600"/>'),
   toll: svg('<path d="M4 21V9l4-4 4 4v12zM12 14h9M7 21v-5h2v5M20 14v7"/><circle cx="17" cy="7" r="3"/>'),
 } as const;
 

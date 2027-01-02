@@ -12,7 +12,7 @@
     "preview:https": "vite preview --host --port 4443 --mode https",
     "typecheck": "tsc --noEmit",
     "icons": "blender --background --factory-startup --python blender/build_icons.py",
-    "blender": "blender --background --factory-startup --python blender/build_units.py && blender --background --factory-startup --python blender/build_props.py && blender --background --factory-startup --python blender/build_folk.py",
+    "blender": "blender --background --factory-startup --python blender/build_units.py && blender --background --factory-startup --python blender/build_props.py && blender --background --factory-startup --python blender/build_folk.py && blender --background --factory-startup --python blender/build_detail.py",
     "test": "vitest run",
     "matches": "MATCHES=campaign,skirmish vitest run tests/matches.test.ts --disable-console-intercept",
     "budget": "node scripts/budget.mjs"

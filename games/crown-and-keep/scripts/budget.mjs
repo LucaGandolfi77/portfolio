@@ -1,7 +1,7 @@
 /**
  * npm run budget: checks the built game (site/) against its limits.
  * Sizes are always checked. Draw calls, triangles, frame time and offline start need Playwright with Chromium:
- * set PLAYWRIGHT to its folder, or install it in the repository's tools/quality.
+ * set PLAYWRIGHT to its folder, or install it in the repository's tools/quality. CHROMIUM picks another browser than the one it downloads.
  */
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -22,7 +22,7 @@ const files = (dir) => readdirSync(dir).flatMap((name) => (statSync(join(dir, na
 const all = files(site);
 /** Models of the other peoples: each is fetched when somebody chooses it. */
 const later = (f) => /folk_(?!crown)/.test(f);
-const packed = (file) => (/\.(ckp|png|jpg)$/.test(file) ? statSync(file).size : gzipSync(readFileSync(file)).length);
+const packed = (file) => (/\.(ckp|png|jpg|webp)$/.test(file) ? statSync(file).size : gzipSync(readFileSync(file)).length);
 check('first download, compressed', all.filter((f) => !/screenshot/.test(f) && !later(f)).reduce((sum, f) => sum + packed(f), 0) / 1e6, LIMIT.download, 'MB');
 check('models and animations', all.filter((f) => f.endsWith('.ckp') && !later(f)).reduce((sum, f) => sum + packed(f), 0) / 1e6, LIMIT.models, 'MB');
 check('models of one people, fetched when chosen', Math.max(...all.filter(later).map(packed)) / 1e6, LIMIT.people, 'MB');
@@ -35,7 +35,7 @@ if (!home) {
   process.exit(failed ? 1 : 0);
 }
 const { chromium } = await import(pathToFileURL(join(home, 'index.mjs')).href);
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 const server = createServer((req, res) => {
   const path = join(site, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
   if (!path.startsWith(site) || !existsSync(path)) return res.writeHead(404).end();
@@ -43,7 +43,7 @@ const server = createServer((req, res) => {
 });
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const url = `http://127.0.0.1:${server.address().port}/?debug`;
-const browser = await chromium.launch({ channel: 'chromium', args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] });
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel: 'chromium' }), args: process.platform === 'darwin' ? ['--use-angle=metal'] : [] });
 const context = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
 const page = await context.newPage();
 const errors = [];

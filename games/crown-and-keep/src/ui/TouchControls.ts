@@ -22,6 +22,7 @@ export interface TouchGame {
   callPower(): void;
   stopSelected(): void;
   focusOnTownCenter(): void;
+  openCheats(): void;
 }
 
 type Gesture = 'none' | 'tap' | 'pan' | 'frame' | 'place' | 'pinch' | 'spent';
@@ -238,6 +239,7 @@ export class TouchControls {
     else if (event.code === 'KeyR') this.game.callPower();
     else if (event.code === 'KeyX') this.game.stopSelected();
     else if (event.code === 'KeyH') this.game.focusOnTownCenter();
+    else if (event.code === 'KeyC') this.game.openCheats();
     else if (event.code === 'Equal' || event.code === 'NumpadAdd') this.game.cameraRig.zoomBy(1.15);
     else if (event.code === 'Minus' || event.code === 'NumpadSubtract') this.game.cameraRig.zoomBy(1 / 1.15);
   };

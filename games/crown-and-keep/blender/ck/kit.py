@@ -2,11 +2,12 @@
 import math
 import random
 import numpy as np
-from .geo import Geo, PLAIN, TEAM, GLOW, METAL, TEAMDARK, LEAF, shade
+from .geo import Geo, Tint, PLAIN, TEAM, GLOW, METAL, TEAMDARK, LEAF, shade
 from .rig import rx, ry, rz
 
 STATIC, SCAFFOLD, FLAG, SAIL, SWAY, STOCK, DOOR, CROP = range(8)
-PLASTER, PLASTER2, BEAM, BEAM2, PLANK, THATCH, STONE, STONE_D, SHINGLE, HAY = 0xdcc9a0, 0xcdb68b, 0x5d3f28, 0x74512f, 0x92683e, 0xb58e4c, 0x9b978c, 0x77746d, 0x7a4a34, 0xcda750
+PLASTER, PLASTER2, BEAM, BEAM2, PLANK, THATCH, STONE, STONE_D, SHINGLE, HAY = (Tint(c, s) for c, s in (
+    (0xdcc9a0, 'plaster'), (0xcdb68b, 'plaster'), (0x5d3f28, 'wood'), (0x74512f, 'wood'), (0x92683e, 'wood'), (0xb58e4c, 'thatch'), (0x9b978c, 'stone'), (0x77746d, 'stone'), (0x7a4a34, 'shingle'), (0xcda750, 'thatch')))
 IRON, STEEL, BRASS, ROPE, DARK = 0x5f656b, 0x9aa3ab, 0xc79a45, 0xc7ae7c, 0x2a211b
 WHITE = 0xffffff
 
@@ -19,7 +20,13 @@ def T(x=0, y=0, z=0, r=None):
     return m
 
 
+def paved(c):
+    return Tint(c, 'paving')
+
+
 class Kit(Geo):
+    things = True
+
     def __init__(self, lod=0, seed=1):
         super().__init__(lod)
         self.rng = random.Random(seed)
@@ -34,7 +41,7 @@ class Kit(Geo):
     # ─────────────── masonry and timber ───────────────
     def base(self, w, d, h=.22, x=0, z=0, birth=0.0, tone=STONE):
         """Foundation: a slab with an uneven row of facing stones."""
-        self.part_(birth).set(shade(tone, .8), PLAIN)
+        self.part_(birth).set(paved(shade(tone, .86)), PLAIN)
         self.box((x, h * .42, z), (w - .10, h * .84, d - .10))
         per = [(-w / 2 + .1, -d / 2 + .1, w - .2, 0), (-w / 2 + .1, d / 2 - .1, w - .2, 0), (-w / 2 + .1, -d / 2 + .1, d - .2, 1), (w / 2 - .1, -d / 2 + .1, d - .2, 1)]
         for k, (a, b, ln, ax) in enumerate(per):
@@ -52,7 +59,7 @@ class Kit(Geo):
 
     def post(self, x, z, y0, y1, r=.10, birth=.12, tone=BEAM):
         self.part_(birth).set(self.tone(tone, .06), PLAIN)
-        self.box((x, (y0 + y1) / 2, z), (r * 2, y1 - y0, r * 2))
+        self.box((x, (y0 + y1) / 2, z), (r * 2, y1 - y0, r * 2), bevel=.028)
 
     def frame(self, w, d, y0, y1, x=0, z=0, birth=.12, bays=2, dbays=2, fill=PLASTER, stone=False, door=None, windows=(), braces=True):
         """A timber-framed storey: posts, sill and plate beams, wattle panels. door: ('front'|'left'..., offset, width, height)."""
@@ -68,13 +75,13 @@ class Kit(Geo):
             b = birth + .06 + .03 * si
             if not stone:
                 self.part_(b).set(self.tone(BEAM, .06), PLAIN)
-                self.box((0, y1 - .07, .02), (ln, .16, .20)), self.box((0, y0 + .06, .02), (ln, .12, .19))
+                self.box((0, y1 - .07, .02), (ln, .16, .20), bevel=.026), self.box((0, y0 + .06, .02), (ln, .12, .19), bevel=.022)
                 for i in range(1, nb):
                     self.box((-ln / 2 + ln * i / nb, (y0 + y1) / 2, .02), (.13, y1 - y0, .18))
             self.part_(b + .05).set(fill, PLAIN)
             if stone:
                 rows = 3 if not self.lod else 1
-                self.set(shade(fill, 1.22)).box((0, (y0 + y1) / 2, -.05), (ln, y1 - y0, .22))
+                self.set(shade(fill, 1.22) if not self.lod else paved(shade(fill, 1.1))).box((0, (y0 + y1) / 2, -.05), (ln, y1 - y0, .22))
                 if not self.lod:
                     for r in range(rows * 2):
                         n = max(2, int(ln / .55))
@@ -193,7 +200,7 @@ class Kit(Geo):
             self.set(WHITE, TEAM)
         else:
             self.set(shade(color, .78), PLAIN)
-        self.box((0, rise + thick + .05, 0), (2 * (hw + over) * (1 - hip) + .02, .13, .30))
+        self.box((0, rise + thick + .05, 0), (2 * (hw + over) * (1 - hip) + .02, .13, .30), bevel=.045)
         self.xf = keep
 
     def flag(self, x, z, y0, h, birth=.96, size=(.95, .5), age=None):
@@ -290,6 +297,6 @@ class Kit(Geo):
             self.box((-hw * .5, h * .62 * t, hd + .5 - .42 * t), (.36, .035, .035))
 
     def hearth(self, x, z, y0, y1, s=.42, birth=.7):
-        self.part_(birth).set(self.tone(STONE, .05), PLAIN).box((x, (y0 + y1) / 2, z), (s, y1 - y0, s), taper=(.8, .8))
-        self.set(STONE_D).box((x, y1 + .03, z), (s * 1.0, .10, s * 1.0))
+        self.part_(birth).set(self.tone(STONE, .05), PLAIN).box((x, (y0 + y1) / 2, z), (s, y1 - y0, s), taper=(.8, .8), bevel=.035)
+        self.set(STONE_D).box((x, y1 + .03, z), (s * 1.0, .10, s * 1.0), bevel=.03)
         self.set(DARK).box((x, y1 + .085, z), (s * .5, .02, s * .5))

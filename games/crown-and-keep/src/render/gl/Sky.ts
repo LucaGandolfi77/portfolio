@@ -1,6 +1,7 @@
 /** Light and weather. Rain and snow are one draw call: every drop knows its own way down. */
-import { BufferAttribute, CustomBlending, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Sphere, Vector3 } from 'three';
+import { BufferAttribute, CustomBlending, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Sphere, Vector3, ZeroFactor } from 'three';
 import type { Weather } from '../../core/weather';
+import { updateEnvironment } from './environment';
 import { COMMON, globals } from './shading';
 
 type RGB = readonly [number, number, number];
@@ -32,6 +33,7 @@ export function setLight(weather: Weather): void {
   globals.uHaze.value.set(...haze);
   globals.uAir.value.x = wet;
   globals.uAir.value.y = snow;
+  updateEnvironment();
 }
 
 const DROPS = 900;
@@ -55,7 +57,7 @@ export class Precipitation {
       this.geometry,
       new ShaderMaterial({
         uniforms: { ...globals, uCentre: this.centre, uSize: this.size, uFlakes: this.flakes },
-        transparent: true, depthWrite: false, side: 2, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
+        transparent: true, depthWrite: false, side: 2, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
         vertexShader: `${COMMON}
 uniform vec3 uCentre, uSize;
 uniform float uFlakes;

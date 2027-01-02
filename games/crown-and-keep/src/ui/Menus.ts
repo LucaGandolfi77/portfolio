@@ -4,7 +4,9 @@ import type { Scenario } from '../campaign/types';
 import { LORE, type Trust } from '../core/civText';
 import { CHAPTERS } from '../core/recipeText';
 import { CIVS, CIV_GROUPS, CIV_IDS, type CivChoice, type CivId } from '../core/civs';
-import { DIFFICULTIES, TEMPERS, type Temper } from '../core/difficulty';
+import { type CampaignLevel, atLevel, mostStars } from '../campaign/level';
+import { CHEATS, DEEDS, type CheatId, type DeedId } from '../core/cheats';
+import { AI_PROFILES, type AIDifficulty, DIFFICULTIES, TEMPERS, type Temper } from '../core/difficulty';
 import { FEATS } from '../core/feats';
 import { clockText, t } from '../core/i18n';
 import { MAP_SIZES, MAP_TYPES, type MapSize } from '../core/map';
@@ -16,7 +18,7 @@ import type { Game } from '../engine/Game';
 import { packSize } from '../render/gl/folkStore';
 import { icon } from './icons';
 
-type Screen = 'title' | 'campaign' | 'brief' | 'skirmish' | 'peoples' | 'feats' | 'almanac' | 'settings' | 'help' | 'pause' | 'over' | 'story' | 'epilogue';
+type Screen = 'title' | 'campaign' | 'brief' | 'skirmish' | 'peoples' | 'feats' | 'almanac' | 'settings' | 'help' | 'pause' | 'cheats' | 'over' | 'story' | 'epilogue';
 
 const stars = (n: number, of = 3) => `<span class="stars" aria-label="${n}/${of}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
 
@@ -54,6 +56,11 @@ export class Menus {
     this.confirming = '';
     this.trail.length = 0;
     this.show(screen);
+  }
+
+  /** The page of the cheats, over the pause. */
+  cheats(): void {
+    this.go('cheats');
   }
 
   /** The models of a people are being fetched. */
@@ -148,8 +155,28 @@ export class Menus {
     return `<div class="seg" role="group">${options.map(([value, label]) => `<button data-m="${name}:${value}" aria-pressed="${value === current}" class="${value === current ? 'on' : ''}">${label}</button>`).join('')}</div>`;
   }
 
+  /** The ladder of levels, numbered from the easiest; `written` adds the one a mission was made for. */
+  private rungs(name: string, current: CampaignLevel, written = false): string {
+    const rung = (id: CampaignLevel, n: string) => `<button data-m="${name}:${id}" aria-pressed="${id === current}" class="${id === current ? 'on' : ''}${id === 'story' ? ' own' : ''}"><em>${n}</em>${t(`m.${id === 'story' ? 'written' : id}`)}</button>`;
+    return `<div class="rungs" role="group" aria-label="${t('m.level')}">${written ? rung('story', icon('book')) : ''}${DIFFICULTIES.map((id, i) => rung(id, String(i + 1))).join('')}</div><p class="about">${this.levelNote(current)}</p>`;
+  }
+
+  private levelNote(level: CampaignLevel): string {
+    if (level === 'story') return t('m.writtend');
+    const { edge = 1 } = AI_PROFILES[level];
+    return `${t(`m.${level}d`)} ${edge > 1 ? `<b class="unfair">${t('m.unfair', { n: Math.round(edge * 100 - 100) })}</b>` : t('m.fairPlay')}`;
+  }
+
+  /** Folded into one line until somebody wants to change it. */
+  private campaignLevel(mission?: Scenario): string {
+    const level = this.game.settings.campaignLevel;
+    const own = mission ? ` (${t(`m.${mission.difficulty}`)})` : '';
+    const poorer = mission && level !== 'story' && mostStars(mission, level) < 3;
+    return `<details class="level"><summary>${t('m.level')}: <b>${level === 'story' ? t('m.written') + own : t(`m.${level}`)}</b></summary>${this.rungs('level', level, true)}<p class="about">${t('m.levelStars')}</p></details>${poorer ? `<p class="about">${t('m.twoStars', { level: `$m.${mission.difficulty}` })}</p>` : ''}`;
+  }
+
   private unlocked(tale: Tale, index: number): boolean {
-    return index === 0 || !!this.game.progress[MISSIONS[tale][index - 1]!.id];
+    return index === 0 || this.game.settings.allMissions || !!this.game.progress[MISSIONS[tale][index - 1]!.id];
   }
 
   private lore(id: string, trust: Trust): string {
@@ -172,7 +199,7 @@ export class Menus {
         const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as { standalone?: boolean }).standalone;
         return `<section class="title"><div class="brand"><h1>Crown <i>&amp;</i> Keep</h1><p>${t('m.sub')}</p>${this.note ? `<p class="note">${this.note}</p>` : ''}</div>
           <nav>
-            ${saveInfo ? `<button class="btn main" data-m="continue">${t('m.continue')}<small>${where} · ${clockText(saveInfo.time)}</small></button>` : ''}
+            ${saveInfo ? `<button class="btn main" data-m="continue">${t('m.continue')}<small>${where} · ${clockText(saveInfo.time)}${saveInfo.cheated ? ` · ${t('c.title')}` : ''}</small></button>` : ''}
             <button class="btn ${saveInfo ? '' : 'main'}" data-m="go:campaign">${t('m.campaign')}<small>${won}/${missions.length}</small></button>
             <button class="btn" data-m="go:skirmish">${t('m.skirmish')}</button>
             <button class="btn ${game.feats.has('lesson') || won ? '' : 'glow'}" data-m="lesson">${t('m.tutorial')}</button>
@@ -185,19 +212,19 @@ export class Menus {
         const missions = MISSIONS[tale];
         return this.frame(
           t('m.campaign'),
-          `${this.choice('tale', TALES.map((id) => [id, `${t(`m.tale.${id}`)} ${MISSIONS[id].filter((m) => game.progress[m.id]).length}/${MISSIONS[id].length}`]), tale)}<p class="about tale">${t(`m.taled.${tale}`)}</p><ol class="missions">${missions.map((m, i) => {
+          `${this.choice('tale', TALES.map((id) => [id, `${t(`m.tale.${id}`)} ${MISSIONS[id].filter((m) => game.progress[m.id]).length}/${MISSIONS[id].length}`]), tale)}<p class="about tale">${t(`m.taled.${tale}`)}</p>${this.campaignLevel()}<ol class="missions">${missions.map((m, i) => {
             const record = game.progress[m.id];
             const open = this.unlocked(tale, i);
-            return `<li><button data-m="mission:${m.id}" class="${open ? '' : 'locked'}${record ? ' won' : ''}"><em>${open ? i + 1 : icon('lock')}</em><span><b>${t(`s.${m.id}`)}</b><small>${t(`map.${m.map}`)}${record ? ` · ${t('m.best', { time: clockText(record.bestTime) })}` : ''}</small></span>${m.civs ? this.face(m.civs[0]) : ''}${open ? stars(record?.stars ?? 0) : ''}</button></li>`;
+            return `<li><button data-m="mission:${m.id}" class="${open ? '' : 'locked'}${record ? ' won' : ''}"><em>${open ? i + 1 : icon('lock')}</em><span><b>${t(`s.${m.id}`)}</b><small>${t(`map.${m.map}`)} · ${record ? `${t('m.best', { time: clockText(record.bestTime) })} · ${t(`m.${record.level ?? m.difficulty}`)}` : t(`m.${atLevel(m, game.settings.campaignLevel).difficulty}`)}</small></span>${m.civs ? this.face(m.civs[0]) : ''}${open ? stars(record?.stars ?? 0) : ''}</button></li>`;
           }).join('')}</ol>${game.progress[missions.at(-1)!.id] ? this.button('go:epilogue', t('m.epilogue')) : ''}`,
         );
       }
       case 'brief': {
-        const m = this.mission;
+        const m = atLevel(this.mission, game.settings.campaignLevel);
         const limits = [m.timeLimit ? t('m.limit', { time: clockText(m.timeLimit) }) : '', m.keepVillagers ? t('o.keep', { n: m.keepVillagers }) : ''].filter(Boolean);
         return this.frame(
           t(`s.${m.id}`),
-          `${this.versus(m)}<div class="story"><p>${t(`s.${m.id}.1`)}</p><p>${t(`s.${m.id}.2`)}</p></div><div class="aims"><h3>${t('m.objectives')}</h3><ul>${m.objectives.map((o) => `<li class="${o.optional ? 'extra' : ''}">${icon(o.optional ? 'star' : 'target')}${objectiveText(o, m.civs?.[0])}${o.optional ? ` <small>${t('h.optional')}</small>` : ''}</li>`).join('')}${limits.map((l) => `<li class="limit">${icon('clock')}${l}</li>`).join('')}</ul></div>`,
+          `${this.versus(m)}<div class="story"><p>${t(`s.${m.id}.1`)}</p><p>${t(`s.${m.id}.2`)}</p></div><div class="aims"><h3>${t('m.objectives')}</h3><ul>${m.objectives.map((o) => `<li class="${o.optional ? 'extra' : ''}">${icon(o.optional ? 'star' : 'target')}${objectiveText(o, m.civs?.[0])}${o.optional ? ` <small>${t('h.optional')}</small>` : ''}</li>`).join('')}${limits.map((l) => `<li class="limit">${icon('clock')}${l}</li>`).join('')}</ul></div>${m.tutorial ? '' : `<div class="whole">${this.campaignLevel(this.mission)}</div>`}`,
           this.button('start', t('m.begin'), 'main'),
         );
       }
@@ -214,7 +241,7 @@ export class Menus {
            <div class="setup"><div><h3>${t('m.land')}</h3><div class="lands">${maps.map((m) => `<button data-m="map:${m}" aria-pressed="${m === map}" class="${m === map ? 'on' : ''} land-${m}"><b>${m === 'random' ? t('m.random') : t(`map.${m}`)}</b></button>`).join('')}</div>
            <p class="about">${map === 'random' ? '' : t(`mapd.${map}`)}</p>
            <h3>${t('m.size')}</h3>${this.choice('size', MAP_SIZES.filter((n) => !many || n > 64).map((n) => [String(n), t(`m.size${n}`)]), String(size))}<p class="about">${t(`m.size${size}d`)}</p></div><div>
-           <h3>${t('m.rival')}</h3>${this.choice('difficulty', DIFFICULTIES.map((d) => [d, t(`m.${d}`)]), difficulty)}<p class="about">${t(`m.${difficulty}d`)}</p>
+           <h3>${t('m.rival')}</h3>${this.rungs('difficulty', difficulty)}
            <h3>${t('m.wealth')}</h3>${this.choice('wealth', [['0.6', t('m.lean')], ['1', t('m.usual')], ['2', t('m.rich')]], String(wealth))}
            <h3>${t('m.weather')}</h3><div class="skies">${this.choice('weather', (['random', ...WEATHERS] as const).map((w) => [w, t(`w.${w}`)]), this.setup.weather ?? 'random')}</div></div></div>`,
           this.button('skirmish', t('m.begin'), 'main'),
@@ -242,7 +269,7 @@ export class Menus {
         );
       case 'help': {
         const mouse = matchMedia('(pointer: fine)').matches;
-        return this.frame(t('m.help'), `<div class="guide">${['touch', 'economy', 'war', 'powers', 'peoples', 'win', ...(mouse ? ['keys'] : [])].map((k) => `<article><h3>${t(`help.${k}.h`)}</h3><p>${t(`help.${k}`)}</p></article>`).join('')}</div>`);
+        return this.frame(t('m.help'), `<div class="guide">${['touch', 'economy', 'war', 'powers', 'peoples', 'win', 'cheats', ...(mouse ? ['keys'] : [])].map((k) => `<article><h3>${t(`help.${k}.h`)}</h3><p>${t(`help.${k}`)}</p></article>`).join('')}</div>`);
       }
       case 'settings': {
         const s = game.settings;
@@ -256,18 +283,32 @@ export class Menus {
           ...('vibrate' in navigator ? [[t('m.haptics'), yes('haptics', s.haptics)] as [string, string]] : []),
           [t('m.left'), yes('leftHanded', s.leftHanded)],
           [t('m.bars'), yes('allBars', s.allBars)],
+          [t('c.title'), yes('cheats', s.cheats)],
+          ...(s.cheats ? [[t('c.missions'), yes('allMissions', s.allMissions)] as [string, string]] : []),
         ];
-        return this.frame(t('m.settings'), `<div class="options">${rows.map(([label, control]) => `<div><span>${label}</span>${control}</div>`).join('')}</div>`);
+        return this.frame(t('m.settings'), `<div class="options">${rows.map(([label, control]) => `<div><span>${label}</span>${control}</div>`).join('')}</div>${s.cheats ? `<p class="about">${t('c.where')}</p>` : ''}`);
       }
       case 'pause': {
         const m = game.scenario?.scenario;
         const sure = (id: string, label: string) => (this.confirming === id ? t('m.tapAgain') : label);
         const goals = game.scenarioStatus?.objectives ?? [];
-        return `<section class="sheet pause"><h2>${t('m.paused')}</h2><p class="about">${m ? t(`s.${m.id}`) : `${game.world.sides.map((o) => `<b style="color:${OWNER_COLORS[o]}">${t(game.world.sideLabel(o))}</b>${game.world.fallen.has(o) ? ` (${t('m.out')})` : ''}`).join(' – ')} · ${t(`map.${game.world.map.type}`)} · ${t(`m.${game.world.difficulty}`)}`} · ${clockText(game.world.time)}</p>
+        return `<section class="sheet pause"><h2>${t('m.paused')}</h2><p class="about">${m ? `${t(`s.${m.id}`)}${m.tutorial ? '' : ` · ${t(`m.${game.world.difficulty}`)}`}` : `${game.world.sides.map((o) => `<b style="color:${OWNER_COLORS[o]}">${t(game.world.sideLabel(o))}</b>${game.world.fallen.has(o) ? ` (${t('m.out')})` : ''}`).join(' – ')} · ${t(`map.${game.world.map.type}`)} · ${t(`m.${game.world.difficulty}`)}`} · ${clockText(game.world.time)}</p>
           ${goals.length ? `<ul class="aims scroll">${goals.map((o) => `<li class="${o.done ? 'done' : ''}">${icon(o.done ? 'check' : o.optional ? 'star' : 'target')}${o.text}${o.showCount ? ` <b>${o.current}/${o.target}</b>` : ''}</li>`).join('')}</ul>` : ''}
           <nav>${this.button('resume', t('m.resume'), 'main')}${this.button('freeze', t('m.orders'))}
-          <div class="row">${this.button('go:settings', t('m.settings'), 'small')}${this.button('go:help', t('m.help'), 'small')}</div>
+          <div class="row">${this.button('go:settings', t('m.settings'), 'small')}${this.button('go:help', t('m.help'), 'small')}${game.settings.cheats ? this.button('go:cheats', `${icon('dice')}${t('c.title')}`, 'small') : ''}</div>
           <div class="row">${this.button('restart', sure('restart', t('m.restart')), 'small')}${m ? '' : this.button('surrender', sure('surrender', t('m.surrender')), 'small')}${this.button('menu', t('m.toMenu'), 'small')}</div></nav></section>`;
+      }
+      case 'cheats': {
+        const { cheated, cheats, powerAt } = game.world;
+        const sure = (id: string, label: string) => (this.confirming === id ? t('c.sure') : label);
+        return this.frame(
+          t('c.title'),
+          `<p class="note mark ${cheated ? 'on' : ''}" role="status">${icon('dice')}${t(cheated ? 'c.marked' : 'c.warning')}</p>
+           <div class="deeds">${DEEDS.map((id) => this.button(`deed:${id}`, sure(`deed:${id}`, t(`c.${id}`)), 'small')).join('')}</div>
+           <ul class="cheats">${CHEATS.filter((id) => id !== 'power' || powerAt).map((id) => `<li><button role="switch" aria-checked="${cheats.has(id)}" data-m="cheat:${id}" class="${cheats.has(id) ? 'on' : ''}"><span><b>${t(`c.${id}`)}</b><small>${sure(`cheat:${id}`, t(`c.${id}.d`))}</small></span><i></i></button></li>`).join('')}</ul>`,
+          this.button('resume', t('m.resume'), 'main'),
+          false,
+        );
       }
       case 'over':
         return this.results();
@@ -280,16 +321,17 @@ export class Menus {
   private results(): string {
     const result = this.game.result!;
     const { summary, won, scenario } = result;
-    const next = won ? this.game.nextMission() : null;
     const tale = taleOf(scenario?.id);
+    const after = won ? this.game.nextMission() : null;
+    const next = after && tale && this.unlocked(tale, MISSIONS[tale].indexOf(after)) ? after : null;
     if (tale) this.tale = tale;
-    const last = won && !!tale && !next;
+    const last = won && !!tale && !after && !result.cheated;
     const note = scenario && won ? CHAPTERS[scenario.id] : undefined;
     const reason = summary.reason === 'conquest' && !won ? 'lostConquest' : summary.reason;
     const row = (label: string, value: (o: Owner) => number | string) => `<tr><th>${label}</th>${summary.sides.map((o) => `<td style="color:${OWNER_COLORS[o]}">${value(o)}</td>`).join('')}</tr>`;
     const total = (o: Owner) => Math.round(Object.values(summary.stats[o].gathered).reduce((a, b) => a + b, 0));
-    return `<section class="sheet wide over ${won ? 'won' : 'lost'}"><header><div><h2>${t(won ? 'm.victory' : 'm.defeat')}</h2><p>${t(`m.r.${reason}`)} · ${clockText(summary.duration)}</p></div>${won && scenario && !scenario.tutorial ? stars(result.stars) : ''}</header>
-      <div class="scroll">${scenario && won ? `<p class="story">${t(`s.${scenario.id}.end`)}</p>` : ''}${note ? `<p class="lore">${this.lore(scenario!.id, note.lore[0])}</p>` : ''}
+    return `<section class="sheet wide over ${won ? 'won' : 'lost'}"><header><div><h2>${t(won ? 'm.victory' : 'm.defeat')}</h2><p>${t(`m.r.${reason}`)} · ${clockText(summary.duration)}</p></div>${won && scenario && !scenario.tutorial && !result.cheated ? stars(result.stars) : ''}</header>
+      <div class="scroll">${result.cheated ? `<p class="note mark on">${icon('dice')}${t('c.result')}</p>` : ''}${scenario && won ? `<p class="story">${t(`s.${scenario.id}.end`)}</p>` : ''}${note ? `<p class="lore">${this.lore(scenario!.id, note.lore[0])}</p>` : ''}
       ${result.feats.map((id) => `<p class="feat">${icon('star')}<b>${t(`f.${id}`)}</b> ${t(`fd.${id}`)}</p>`).join('')}
       <div class="numbers"><table><thead><tr><th></th>${summary.sides.map((o) => `<td style="color:${OWNER_COLORS[o]}">${summary.sides.length > 2 ? `${this.face(this.game.world.civs[o])}<span class="sr">${t(this.game.world.sideLabel(o))}</span>` : t(this.game.world.sideLabel(o))}</td>`).join('')}</tr></thead><tbody>
       ${row(t('m.score'), (o) => summary.stats[o].score)}${row(t('m.gathered'), total)}${row(t('m.trained'), (o) => summary.stats[o].unitsTrained)}${row(t('m.killed'), (o) => summary.stats[o].unitsKilled)}${row(t('m.lost'), (o) => summary.stats[o].unitsLost)}${row(t('m.built'), (o) => summary.stats[o].buildingsBuilt)}</tbody></table>
@@ -406,8 +448,23 @@ export class Menus {
         this.setup.size = Number(value) as MapSize;
         return this.again();
       case 'difficulty':
-        this.setup.difficulty = value as SkirmishSetup['difficulty'];
+        this.setup.difficulty = value as AIDifficulty;
         return this.again();
+      case 'level':
+        game.change({ campaignLevel: value as CampaignLevel });
+        return this.again();
+      case 'cheat':
+        // The first of a match asks twice: there is no way back.
+        if (!game.world.cheated && !twice(`cheat:${value}`)) return;
+        game.setCheat(value as CheatId, !game.world.cheats.has(value as CheatId));
+        this.confirming = '';
+        return this.again();
+      case 'deed':
+        if ((!game.world.cheated || value === 'win') && !twice(`deed:${value}`)) return;
+        this.confirming = '';
+        if (!game.doDeed(value as DeedId)) button.classList.add('shake');
+        else if (value !== 'win') this.again();
+        return;
       case 'weather':
         this.setup.weather = parseWeather(value);
         return this.again();
@@ -418,6 +475,10 @@ export class Menus {
       case 'quality':
         game.change({ [action]: value } as Partial<Settings>);
         return this.again();
+      case 'cheats':
+        game.change({ cheats: value === '1', allMissions: false });
+        return this.again();
+      case 'allMissions':
       case 'haptics':
       case 'leftHanded':
       case 'allBars':

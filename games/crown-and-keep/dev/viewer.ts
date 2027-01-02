@@ -15,7 +15,7 @@ function floor() {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array([-60, 0, -60, -60, 0, 60, 60, 0, 60, -60, 0, -60, 60, 0, 60, 60, 0, -60]), 3));
   return new Mesh(g, new ShaderMaterial({ uniforms: globals, vertexShader: `${COMMON} varying vec3 vP; void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-    fragmentShader: `${COMMON}${LIGHT} varying vec3 vP; void main(){vec2 g=abs(fract(vP.xz*2.)-.5);float l=step(.485,max(g.x,g.y));gl_FragColor=vec4(finish(surface(mix(vec3(.16,.22,.09),vec3(.1,.13,.06),l),0.,vec3(0,1,0),vP,1.,1.),vP,vec2(1.)),1.);}` }));
+    fragmentShader: `${COMMON}${LIGHT} varying vec3 vP; void main(){vec2 g=abs(fract(vP.xz*2.)-.5);float l=step(.485,max(g.x,g.y));gl_FragColor=vec4(finish(surface(mix(vec3(.16,.22,.09),vec3(.1,.13,.06),l),0.,vec3(0,1,0),vP,1.,1.,.9),vP,vec2(1.)),1.);}` }));
 }
 
 const api = {

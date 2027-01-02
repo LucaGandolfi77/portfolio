@@ -5,7 +5,7 @@
 import {
   type BufferGeometry, DoubleSide, DynamicDrawUsage, FrontSide, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, ShaderMaterial, Sphere, Vector3, Vector4,
 } from 'three';
-import { COMMON, LIGHT, globals } from './shading';
+import { COMMON, DETAIL, LIGHT, globals } from './shading';
 
 /** Floats per instance: x y z yaw | build stock fall move | team+flash scale seed age+damage */
 export const PROP_STRIDE = 12;
@@ -114,10 +114,12 @@ varying vec3 vN;
 varying vec4 vC;
 varying vec4 vM;
 varying vec3 vL;
+varying float vS;
 void main() {
   vec3 n = aNor.xyz;
   if (!place(n, vP)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vN = n;
+  vS = aNor.w * 127.0;
   float mat = position4.w;
   vec3 c = toLin(aCol.rgb);
   vec3 tc = uTeams[int(floor(iLook.x))];
@@ -135,12 +137,13 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
 }`;
 
-const FRAG = `${COMMON}${LIGHT}
+const FRAG = `${COMMON}${LIGHT}${DETAIL}
 varying vec3 vP;
 varying vec3 vN;
 varying vec4 vC;
 varying vec4 vM;
 varying vec3 vL;
+varying float vS;
 #ifdef GHOST
 uniform vec4 uTint;
 #endif
@@ -150,6 +153,15 @@ void main() {
   if (!gl_FrontFacing) N = -N;
 #endif
   vec3 a = vC.rgb;
+  float ao = vC.a, rough = 0.85, cover;
+  vec3 lit = N;
+#ifndef GHOST
+  rough = detail(vS, vL, vP, N, a, ao, cover);
+#ifdef LEAFY
+  // The outline of a crown is made of leaves, not of the sides of a ball.
+  if (cover < 0.97 * (1.0 - smoothstep(0.12, 0.58, abs(dot(lit, normalize(uCam - vP)))))) discard;
+#endif
+#endif
 #ifdef BUILDING
   if (vM.z > 0.02) {
     // soot spreads upwards from the damaged parts
@@ -165,12 +177,15 @@ void main() {
 #endif
   if (uAir.y > 0.0 && (vM.x < 1.5 || vM.x > 2.5)) {
     float lies = smoothstep(0.35, 0.75, N.y + 0.16 * sin(vP.x * 3.1 + vP.z * 2.3)) * vC.a;
+    rough = mix(rough, 0.6, uAir.y * lies);
     a = mix(a, vec3(0.70, 0.75, 0.83), uAir.y * lies * (vM.x > 0.5 && vM.x < 3.5 ? 0.25 : 0.86));
   }
   a *= 1.0 - 0.22 * uAir.x;
-  vec3 c = surface(a, vM.x, N, vP, vC.a, sunLight(vP, N));
+  rough *= 1.0 - 0.45 * uAir.x * step(vM.x, 6.5);
+  vec3 c = surface(a, vM.x, N, vP, ao, sunLight(vP, lit * (vM.x > 6.5 ? 4.0 : 1.0)), rough);
   c = mix(c, vec3(1.6, 1.4, 1.2), vM.y * 0.6);
-  gl_FragColor = vec4(finish(c, vP, fow(vP)), 1.0);
+  vec3 seen = finish(c, vP, fow(vP));
+  gl_FragColor = vec4(seen, glowing());
 }`;
 
 const SHADOW_VERT = `${COMMON}${MOVE}

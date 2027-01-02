@@ -6,7 +6,7 @@ import { GRID_SIZE, TILE_SIZE } from '../../core/config';
 import { WATER_LEVEL, groundHeight } from '../../core/map';
 import { clamp } from '../../core/math';
 import type { SkirmishMap } from '../../core/types';
-import { COMMON, LIGHT, globals } from './shading';
+import { COMMON, KEEP_GLOW, LIGHT, globals } from './shading';
 
 const CHUNK = 8;
 const NOISE = 256;
@@ -145,7 +145,7 @@ void main() {
   N = normalize(N + vec3(near.g - 0.5, 0.0, near.b - 0.5) * 0.35 * (1.0 - rock));
   float cloud = mix(0.80, 1.0, smoothstep(0.36, 0.56, texture(uNoise, vP.xz * 0.0062 + uTime * vec2(0.0021, 0.0013)).r));
   float edge = smoothstep(0.0, 14.0, min(min(vP.x, uWorldSize - vP.x), min(vP.z, uWorldSize - vP.z)) + 14.0);
-  vec3 lit = surface(c, 0.0, N, vP, 1.0 - 0.22 * wear.g, sunLight(vP, normalize(vN)) * cloud);
+  vec3 lit = surface(c, 0.0, N, vP, 1.0 - 0.22 * wear.g, sunLight(vP, normalize(vN)) * cloud, mix(0.95, 0.62, uAir.x));
   if (puddle > 0.0) {
     vec3 up = normalize(vec3(0.10 * sin(uTime * 5.0 + near.r * 60.0 + vP.x * 7.0), 1.0, 0.10 * cos(uTime * 4.3 + near.a * 50.0 + vP.z * 7.0)));
     vec3 V = normalize(uCam - vP);
@@ -153,7 +153,8 @@ void main() {
     lit = mix(lit, uSky * (0.34 + 0.55 * pow(1.0 - max(dot(up, V), 0.0), 3.0)) + uSunCol * glint * 0.4, puddle * 0.66);
   }
   vec2 f = fow(vP);
-  gl_FragColor = vec4(finish(lit * edge, vP, f), 1.0);
+  vec3 seen = finish(lit * edge, vP, f);
+  gl_FragColor = vec4(seen, glowing());
 }`;
 
 const WATER_VERT = `${COMMON}
@@ -180,7 +181,7 @@ void main() {
   vec3 c = mix(toLin(vec3(0.36, 0.55, 0.50)), toLin(vec3(0.10, 0.27, 0.33)), deep);
   c *= uSunCol * (0.45 + 0.35 * sh) + uSky * 0.7;
   float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
-  c = mix(c, uSky * 2.0, 0.10 + fres * 0.6);
+  c = mix(c, surround(reflect(-V, N), 0.12), 0.12 + fres * 0.7);
   float glint = pow(max(dot(N, normalize(V + uSun)), 0.0), 140.0) * sh;
   c += uSunCol * glint * 1.6;
   float lap = sin(vDepth * 34.0 - uTime * 1.6 + a.r * 6.0) * 0.5 + 0.5;
@@ -208,7 +209,7 @@ export class Ground {
     this.wear.magFilter = this.wear.minFilter = LinearFilter;
     const uniforms = { ...globals, uNoise: { value: this.noise }, uWear: (this.worn = { value: this.wear }) };
     this.material = new ShaderMaterial({ vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, uniforms });
-    this.waterMaterial = new ShaderMaterial({ vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, uniforms, transparent: true, depthWrite: false });
+    this.waterMaterial = new ShaderMaterial({ vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, uniforms, transparent: true, depthWrite: false, ...KEEP_GLOW });
   }
 
   get textureBytes(): number {
