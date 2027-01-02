@@ -321,7 +321,10 @@ function loop(timestamp) {
   lastFrame = timestamp;
   const dt = Math.min(0.05, Math.max(0, raw));
 
-  if (run && phase === 'playing') {
+  // the siege waits for the models: the first seconds of a run are never played blind
+  const moving = Boolean(run) && phase === 'playing' && renderer.ready;
+  document.body.classList.toggle('is-loading-scene', !renderer.ready);
+  if (moving) {
     update(run, dt);
     handleEvents();
     if (run.phase === 'draft') {
@@ -341,7 +344,7 @@ function loop(timestamp) {
     }
   }
 
-  renderer.draw(run, dt);
+  renderer.draw(run, dt, moving);
   raf = requestAnimationFrame(loop);
 }
 
@@ -728,6 +731,10 @@ globalThis.KS = {
   get profile() {
     return profile;
   },
+  get ready() {
+    return renderer.ready;
+  },
+  gfx: () => renderer.info,
   startRun,
   showMenu,
   openPause,

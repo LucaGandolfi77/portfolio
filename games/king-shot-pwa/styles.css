@@ -205,6 +205,64 @@ svg {
   touch-action: none;
 }
 
+.fx-text,
+.flat-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.scene-loader,
+.scene-note {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 30;
+  margin: 0;
+  padding: 9px 16px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--panel-solid);
+  color: var(--ink);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.scene-note {
+  max-width: calc(100vw - 32px);
+  white-space: normal;
+}
+
+.scene-loader {
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+
+.scene-loader i {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: sceneSpin .8s linear infinite;
+}
+
+body.is-loading-scene .scene-loader {
+  opacity: 1;
+}
+
+@keyframes sceneSpin {
+  to { transform: rotate(360deg); }
+}
+
 body[data-phase="playing"] #game {
   cursor: crosshair;
 }
@@ -2556,5 +2614,81 @@ body.reduced-motion .banner.is-visible {
   .menu-links,
   .menu-note {
     animation: none;
+  }
+}
+
+
+/* The title screen shares the view with the king: above the menu on phones, beside it on wide screens. */
+body[data-scene="3d"] .screen--menu {
+  background: linear-gradient(180deg, transparent 0%, rgba(5, 8, 20, .12) 30%, color-mix(in srgb, var(--bg) 82%, transparent) 52%, var(--bg) 100%);
+}
+
+body[data-scene="3d"] .hero__mark {
+  display: none;
+}
+
+body[data-scene="3d"] .menu-shell {
+  justify-content: flex-end;
+}
+
+@media (orientation: portrait) {
+  body[data-scene="3d"] .screen--menu .menu-shell {
+    margin: auto auto 0;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 760px) {
+  body[data-scene="3d"] .screen--menu {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 88%, transparent) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 38%, transparent 66%);
+  }
+
+  body[data-scene="3d"] .screen--menu .menu-shell {
+    width: min(560px, 50vw);
+    margin: auto auto auto clamp(20px, 5vw, 110px);
+  }
+
+  body[data-scene="3d"] .wordmark {
+    font-size: clamp(56px, 10vw, 126px);
+  }
+}
+
+/* The world behind the HUD is lit now: panels and captions need their own ground. */
+body[data-scene="3d"] :is(.hud__top, .chip--wind, .combo-chip) {
+  background: color-mix(in srgb, var(--bg) 74%, transparent);
+  border-color: rgba(255, 255, 255, .14);
+}
+
+body[data-scene="3d"] .banner {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .75), 0 0 14px rgba(0, 0, 0, .6);
+}
+
+body[data-scene="3d"] .banner__title {
+  text-shadow: 0 2px 3px rgba(0, 0, 0, .6), 0 4px 26px rgba(0, 0, 0, .75);
+}
+
+body[data-scene="3d"] .banner__sub {
+  color: var(--text);
+}
+
+@media (orientation: landscape) and (max-height: 620px) {
+  body[data-scene="3d"] .screen--menu .menu-shell {
+    width: min(620px, 66vw);
+    margin: auto auto auto max(8px, env(safe-area-inset-left));
+    gap: 0 14px;
+  }
+
+  body[data-scene="3d"] .wordmark {
+    font-size: clamp(40px, 8vw, 78px);
+  }
+}
+
+/* Short phones: give the room above the menu back to the king. */
+@media (orientation: portrait) and (max-height: 740px) {
+  body[data-scene="3d"] .tagline {
+    display: none;
+  }
+
+  body[data-scene="3d"] .wordmark {
+    font-size: clamp(48px, 16vw, 66px);
   }
 }

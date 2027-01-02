@@ -19,7 +19,7 @@ import { join } from "node:path";
 export function findChromium() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
 
-  const home = process.env.HOME || "";
+  const home = process.env.HOME || process.env.USERPROFILE || "";
   for (const cache of [
     join(home, "Library/Caches/ms-playwright"),   // macOS
     join(home, ".cache/ms-playwright"),            // Linux
@@ -34,6 +34,8 @@ export function findChromium() {
         "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
         "chrome-headless-shell-linux64/chrome-headless-shell",
         "chrome-linux64/chrome",
+        "chrome-headless-shell-win64/chrome-headless-shell.exe",
+        "chrome-win64/chrome.exe",
         "chrome-win/chrome.exe",
       ]) {
         const p = join(cache, dir, rel);
@@ -47,6 +49,7 @@ export function findChromium() {
     "/usr/bin/chromium",
     "/usr/bin/chromium-browser",
     "/usr/bin/google-chrome",
+    join(process.env.ProgramFiles || "C:/Program Files", "Google/Chrome/Application/chrome.exe"),
   ]) {
     if (existsSync(p)) return p;
   }
@@ -120,7 +123,9 @@ export async function launch(options = {}) {
     bin,
     [
       "--headless",
-      "--disable-gpu",
+      // the game draws with WebGL: use the GPU where there is one, the software renderer elsewhere
+      "--ignore-gpu-blocklist",
+      "--enable-unsafe-swiftshader",
       "--hide-scrollbars",
       "--no-first-run",
       "--no-default-browser-check",
@@ -185,7 +190,9 @@ export async function launch(options = {}) {
     close() {
       cdp.close();
       child.kill();
-      rmSync(profile, { recursive: true, force: true });
+      try {
+        rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      } catch {}            // Windows can keep the profile locked for a moment
     },
   };
 }

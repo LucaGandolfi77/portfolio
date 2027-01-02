@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -59,6 +59,11 @@ test('every service-worker precache asset exists and the module graph is complet
     const target = resolve(here, asset);
     assert.ok(existsSync(target), `${asset} exists`);
   }
+  for (const folder of ['models', 'textures', 'vendor']) {
+    for (const file of readdirSync(join(here, folder)).filter((name) => /\.(glb|webp|js)$/.test(name))) {
+      assert.ok(assets.includes(`./${folder}/${file}`), `${folder}/${file} is precached`);
+    }
+  }
   assert.ok(sw.includes("king-shot-pwa-v6"));
   assert.ok(!sw.includes('game.js'), 'the old single-file game is not precached');
 });
@@ -102,5 +107,54 @@ test('the package is ESM and the screen ids the UI drives exist', () => {
 test('the README screenshots are present', () => {
   for (const file of ['shots/title.png', 'shots/play.png', 'shots/draft.png', 'shots/over.png', 'shots/desktop.png']) {
     assert.ok(existsSync(join(here, file)), file);
+  }
+});
+
+/** JSON chunk of a binary glTF. */
+function glb(file) {
+  const bytes = readFileSync(join(here, 'models', file));
+  assert.equal(bytes.toString('latin1', 0, 4), 'glTF', `${file} is a GLB`);
+  assert.equal(bytes.readUInt32LE(8), bytes.length, `${file} is complete`);
+  return JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)));
+}
+
+test('every model the scene asks for is in the GLBs, with its slots and clips', () => {
+  const clips = {
+    king: ['idle', 'shoot', 'hurt', 'fall'], guard: ['idle', 'block'], slime: ['move'], bat: ['move'],
+    imp: ['move'], brute: ['move'], warlord: ['move', 'throw', 'roar'], bow: []
+  };
+  for (const [name, wanted] of Object.entries(clips)) {
+    const doc = glb(`${name}.glb`);
+    const have = (doc.animations || []).map((clip) => clip.name);
+    for (const clip of wanted) assert.ok(have.includes(clip), `${name} has the "${clip}" clip (${have})`);
+    for (const mesh of doc.meshes) assert.ok('COLOR_0' in mesh.primitives[0].attributes, `${name}/${mesh.name} has slots`);
+  }
+  const names = (file) => glb(file).nodes.map((node) => node.name);
+  const castle = names('castle.glb');
+  for (const part of ['wall_stone', 'wall_trim', 'gate_stone', 'gate_trim', 'turret_stone', 'turret_trim', 'castle_stone', 'castle_trim', 'banner']) {
+    assert.ok(castle.includes(part), `castle has ${part}`);
+  }
+  const stage = read('src/stage.js');
+  const plants = stage.match(/const PLANTS = \{([\s\S]*?)\n\};/)[1];
+  for (const theme of ['royal', 'neon', 'forest', 'ocean']) {
+    const have = names(`scene_${theme}.glb`);
+    const block = plants.match(new RegExp(`${theme}: \\[([\\s\\S]*?)\\]\\]`))[1];
+    const asked = [...block.matchAll(/\['(\w+)'/g)].map((match) => match[1]);
+    assert.ok(asked.length > 5, `${theme} plants were found`);
+    for (const part of ['hill', 'ridgeFar', 'ridgeNear', 'moon', 'cloud', 'tent', 'stakes', 'totem', ...asked]) {
+      assert.ok(have.includes(part), `scene_${theme} has ${part}`);
+    }
+  }
+});
+
+test('the offline download stays modest', () => {
+  const size = (folder) => readdirSync(join(here, folder)).reduce((sum, file) => sum + statSync(join(here, folder, file)).size, 0);
+  const total = size('models') + size('textures') + size('vendor');
+  assert.ok(total < 7.5 * 1024 * 1024, `${(total / 1048576).toFixed(1)} MB of models, textures and engine`);
+});
+
+test('the 3D modules load nothing from other sites', () => {
+  for (const file of readdirSync(join(here, 'src'))) {
+    assert.ok(!/(from|import\()\s*'https?:/.test(read(`src/${file}`)), file);
   }
 });
