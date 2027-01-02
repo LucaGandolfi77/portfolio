@@ -1,5 +1,6 @@
 /** The mix. Fast: wind and tyres. Slow: the town opens up. Starts only after a touch, as phones require. */
 import { RATE } from './synth.js';
+import { onAir } from './tunes.js';
 const LOOPS = ['murmur', 'cups', 'radio', 'piano', 'strings', 'tuning', 'swifts', 'doves', 'sparrows', 'crickets', 'water', 'tap', 'leaves', 'kitchen', 'train', 'car', 'steps', 'rain'];
 export class Sound {
   constructor(ask) { this.ask = ask; this.buf = {}; this.wait = {}; this.src = {}; this.vol = 0.8; this.town = 1; this.on = true; this.nextBell = 24; }
@@ -12,20 +13,21 @@ export class Sound {
   set(vol, town) { this.vol = vol; this.town = town; if (this.ctx) { this.out.gain.setTargetAtTime(this.on ? vol * 1.9 : 0, this.ctx.currentTime, 0.2); this.city.gain.setTargetAtTime(town, this.ctx.currentTime, 0.2); } }
   mute(m) { this.on = !m; this.set(this.vol, this.town); }
   pause(p) { if (this.ctx) p ? this.ctx.suspend?.() : this.ctx.resume?.(); }
-  #get(k) { if (this.buf[k]) return this.buf[k]; if (!this.wait[k]) this.wait[k] = this.ask(k).then((d) => { const b = this.ctx.createBuffer(1, d.length, RATE); b.copyToChannel(d, 0); if (!k.startsWith('tune:') || k === `tune:${this.rad?.id}`) this.buf[k] = b; else delete this.wait[k]; }).catch(() => {}); return null; }
+  #get(k) { if (this.buf[k]) return this.buf[k]; if (!this.wait[k]) this.wait[k] = this.ask(k).then((d) => { const b = this.ctx.createBuffer(1, d.length, RATE); b.copyToChannel(d, 0); if (!k.startsWith('tune:') || this.rad?.keep.includes(k)) this.buf[k] = b; else delete this.wait[k]; }).catch(() => {}); return null; }
   /** A looping voice with a target loudness, pitch and side; made when first heard, dropped when silent for long. */
   #voice(k, name, g, rate = 1, pan = 0, bus = this.city, wet = 0) {
     let v = this.src[k]; const t = this.ctx.currentTime; if (!v) { if (g < 0.004) return; const b = this.#get(name); if (!b) return; const s = this.ctx.createBufferSource(); s.buffer = b; s.loop = true; const G = this.ctx.createGain(), P = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null; G.gain.value = 0; s.connect(G); if (P) { G.connect(P); P.connect(bus); } else G.connect(bus); if (wet) { const w = this.ctx.createGain(); w.gain.value = wet; G.connect(w).connect(this.rev); } s.start(0, Math.random() * b.duration * (LOOPS.includes(name) ? 1 : 0)); v = this.src[k] = { s, G, P, q: 0 }; }
     v.G.gain.setTargetAtTime(g, t, 0.12); v.s.playbackRate.setTargetAtTime(Math.max(0.05, rate), t, 0.06); if (v.P) v.P.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, pan)), t, 0.1); if (g < 0.004) { if (!v.q) v.q = t; if (t - v.q > 5) { v.s.stop(); v.s.disconnect(); v.G.disconnect(); delete this.src[k]; } } else v.q = 0;
   }
-  /** The car radio. The stations go on by themselves: you come back to the tune where it would be by now. Only one is kept in memory. */
-  radio(id, vol, seat) {
-    const c = this.ctx, R = this.rad ||= { id: null }; if (!c) return; const t = c.currentTime;
-    if (id !== R.id) { if (R.s) { const s = R.s, g = R.g; g.gain.setTargetAtTime(0, t, 0.06); s.stop(t + 0.5); s.onended = () => { s.disconnect(); g.disconnect(); }; } for (const k in this.buf) if (k.startsWith('tune:') && k !== `tune:${id}`) { delete this.buf[k]; delete this.wait[k]; } R.s = null; R.id = id; if (id) this.once('dial', 0.16 * vol, 1, 0, this.bike, 0); R.from = t + 0.35; }
-    if (!id) return; const b = this.#get(`tune:${id}`); if (!b) return;
-    if (!R.lp) { const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 95; R.lp = c.createBiquadFilter(); R.lp.type = 'lowpass'; R.lp.frequency.value = 5200; hp.connect(R.lp); R.lp.connect(this.out); R.in = hp; }
-    if (!R.s && t >= R.from) { R.s = c.createBufferSource(); R.s.buffer = b; R.s.loop = true; R.g = c.createGain(); R.g.gain.value = 0; R.s.connect(R.g).connect(R.in); R.s.start(0, Date.now() / 1000 % b.duration); }
-    if (R.s) { R.g.gain.setTargetAtTime(0.42 * vol * (seat ? 1 : 0.62), t, 0.15); R.lp.frequency.setTargetAtTime(seat ? 6500 : 2600, t, 0.15); }
+  /** The car radio. s: a station or null. The stations go on by themselves: you come back to the tune where it would be by now. The next tune is prepared shortly before, then the old one is dropped. */
+  radio(s, vol, seat) {
+    const c = this.ctx, R = this.rad ||= { id: null }; if (!c) return; const t = c.currentTime, id = s?.id || null, stop = () => { if (!R.s) return; const q = R.s, g = R.g; R.s = null; g.gain.setTargetAtTime(0, t, 0.06); q.stop(t + 0.5); q.onended = () => { q.disconnect(); g.disconnect(); }; };
+    if (id !== R.id) { stop(); R.id = id; if (id) this.once('dial', 0.16 * vol, 1, 0, this.bike, 0); R.from = t + 0.35; }
+    const o = s && onAir(s.plays, Date.now() / 1000); R.keep = o ? [`tune:${o.id}`, ...(o.left < 9 ? [`tune:${o.next}`] : [])] : []; for (const k in this.buf) if (k.startsWith('tune:') && !R.keep.includes(k)) { delete this.buf[k]; delete this.wait[k]; } if (!o) return; for (const k of R.keep) this.#get(k);
+    if (!R.lp) { const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80; R.lp = c.createBiquadFilter(); R.lp.type = 'lowpass'; R.lp.frequency.value = 5200; hp.connect(R.lp); R.lp.connect(this.out); R.in = hp; }
+    if (R.s && (R.track !== o.id || Math.abs(t - R.t0 - o.at) > 1.5)) { stop(); R.from = t + 0.1; } const b = this.buf[`tune:${o.id}`];
+    if (!R.s && b && t >= R.from && o.at < b.duration - 0.5) { R.s = c.createBufferSource(); R.s.buffer = b; R.g = c.createGain(); R.g.gain.value = 0; R.s.connect(R.g).connect(R.in); R.s.start(0, o.at); R.track = o.id; R.t0 = t - o.at; }
+    if (R.s) { R.g.gain.setTargetAtTime(0.5 * vol * (seat ? 1 : 0.68), t, 0.12); R.lp.frequency.setTargetAtTime(seat ? 7500 : 3400, t, 0.15); }
   }
   once(name, g = 1, rate = 1, pan = 0, bus = this.bike, wet = 0.3) { if (!this.ctx || !this.buf[name]) { if (this.ctx) this.#get(name); return; } const s = this.ctx.createBufferSource(), G = this.ctx.createGain(); s.buffer = this.buf[name]; s.playbackRate.value = rate; G.gain.value = g; s.connect(G); if (this.ctx.createStereoPanner) { const P = this.ctx.createStereoPanner(); P.pan.value = pan; G.connect(P).connect(bus); } else G.connect(bus); if (wet) { const w = this.ctx.createGain(); w.gain.value = wet; G.connect(w).connect(this.rev); } s.start(); }
   /** b: bicycle, ear: { att, spots: [{ id, snd, g, pan }] }, o: { hour, season, weather, train, cars, tree, water } */
