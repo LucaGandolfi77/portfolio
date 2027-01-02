@@ -54,7 +54,7 @@ Nelle impostazioni: movimento ridotto, oscillazione della testa, campo visivo, a
 | **Stimato** | Porte, archi, finestre e proporzioni di Duomo, Porta, Municipio, Teatro e stazione | ricostruiti a occhio da fotografie con licenza libera |
 | **Stimato** | Larghezza di alcune strade, altezze mancanti, alveo dello Stirone, scavo del ponte romano | regole generali |
 | **Non c'è** | Rilievo del terreno: la città è piana. Di portici ci sono solo le arcate del Municipio. Mancano la Galleria Montanari e il sottopasso di Via Marconi | nessun dato nel repo |
-| **Inventato** | Colori, finestre e portoni delle altre case, altre botteghe, grafica delle insegne, tavolini e arredi, auto, persone, voci e storie | questo progetto |
+| **Inventato** | Colori, finestre e portoni delle altre case, altre botteghe, grafica delle insegne, tavolini e arredi, auto (senza marca, con targhe che non dicono nulla), persone e abiti, voci e storie | questo progetto |
 
 Le facciate delle case comuni sono plausibili, non fedeli: chi ci abita non riconoscerà la propria finestra.
 
@@ -65,13 +65,16 @@ Le facciate delle case comuni sono plausibili, non fedeli: chi ci abita non rico
 - `js/audio/synth.js`: tutti i suoni e le musiche sono calcolati, nessuna registrazione.
 - `blender/`: script che rifanno bici, mani, motorino, monopattino, jetpack e figura (`mezzi.py`), monumenti, arredi, persone, alberi e mezzi:
   `blender -b --factory-startup -P blender/landmarks.py -- duomo`
+  Persone e auto sono scolpite in `figures.py` e `cars.py` con gli attrezzi di `sculpt.py`; `life.py -- people` e `-- traffic` le rifanno in circa mezzo minuto ciascuna.
 - `scripts/build-data.mjs`, `build-textures.mjs`, `vendor.mjs`: dati, superfici e copia ridotta di three.js.
 
 ## Peso e fluidità
 
-- Circa 7,3 MB per il primo giro: è già tutta la città, che poi resta sul telefono.
+- Circa 8,1 MB per il primo giro: è già tutta la città, che poi resta sul telefono.
 - Su un Mac M1, finestra da iPhone (390 × 844): circa 5 ms per disegnare un fotogramma su 16,7 disponibili, da 0,6 a
   1,2 milioni di triangoli e 90-165 chiamate di disegno. In terza persona e in volo a 70 m il costo misurato è lo stesso. La risoluzione si adatta da sola.
+- Misura del 2 gennaio 2027 su un PC Windows, stessa finestra a densità 2, tre luoghi e cinque atmosfere: con le nuove persone e auto
+  da 0,3 a 1,3 milioni di triangoli e 57-175 chiamate di disegno; un fotogramma costa dal 2 al 20% in più di prima, secondo il luogo.
 - **Non provato** su un iPhone vero: fluidità, calore, audio e inclinazione vanno verificati lì.
 
 ## Crediti
