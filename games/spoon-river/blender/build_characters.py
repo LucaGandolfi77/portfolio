@@ -1,10 +1,6 @@
-"""Builds the rigged and animated characters of Spoon River: Voices on the Hill.
+"""Builds raven.glb: the Oak Hill cemetery raven (5 bones, clips: idle, caw).
 
-Exports:
-  - spirit.glb : Floating poetic Echo / Soul Wisp (3 bones, clips: hover, rise)
-  - raven.glb  : Oak Hill cemetery raven (5 bones, clips: idle, caw)
-
-The lantern-bearer lives in build_walker.py.
+The lantern-bearer lives in build_walker.py, the townspeople in build_villagers.py, the spirits in build_spirits.py.
 """
 import math
 import os
@@ -19,71 +15,7 @@ from kit import finish_person  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
-# 2. SPIRIT ECHO — glowing poetic wisp hovering beside tombs & guiding paths
-# ---------------------------------------------------------------------------
-
-SPIRIT_BONES = [
-    ("root", (0, 0, 0), (0, 0, 0.3), None),
-    ("core", (0, 0, 0.9), (0, 0, 1.35), "root"),
-    ("halo", (0, 0, 1.15), (0, 0, 1.45), "core"),
-]
-
-
-def build_spirit():
-    """A flame of breath: a warm heart, veils that trail off into nothing, three strokes of ink in the air.
-    The game adds its light to the picture, so whatever is painted dark simply fades away."""
-    reset()
-    rig = armature("spirit_rig", SPIRIT_BONES)
-    p = Sculpt("spirit", default_mat="glow")
-    p.look = "glow"
-
-    def veil(rows, k, twist, tone, warm):
-        out = []
-        for i in range(19):
-            t = i / 18
-            z = 1.34 - 0.98 * t
-            r = k * (0.115 * math.sin(math.pi * min(1, t * 1.55 + 0.02)) ** 0.8 * (1 - 0.55 * t) + 0.018 * (1 - t))
-            if t > 0.60:
-                r = max(0.002, r + k * 0.030 * (1 - t))
-            sway = Vector((0.045 * math.sin(t * 5 + twist) * t, 0.035 * math.sin(t * 4 + twist * 2) * t, z))
-            out.append([sway + Vector((math.cos(a) * r * (1 + 0.20 * math.sin(a * 3 + t * 7 + twist) * t), math.sin(a) * r * (1 + 0.20 * math.sin(a * 3 + t * 7 + twist) * t), 0))
-                        for a in [TAU * j / 20 for j in range(20)]])
-        p.grid(out, lambda i, j, q: shade(mix(warm, tone, smooth(0.05, 0.55, i / 18)), 0.75 * (1 - smooth(0.35, 1.0, i / 18)) + 0.02), "core", cap0=True, cap1=True)
-
-    veil(19, 1.0, 0.0, "6fa4dc", "fff0cc")
-    veil(19, 0.55, 1.7, "a9cdf2", "ffe2a0")
-    p.ball((0, 0, 1.17), (0.045, 0.045, 0.062), "fff3d1", seg=14, rings=10, glow=True, bone="core")
-    for k in range(3):           # calligraphic strokes
-        a0 = k * TAU / 3
-        pts = []
-        for i in range(8):
-            t = i / 7
-            a, r = a0 + t * 3.1, 0.13 + 0.10 * math.sin(t * math.pi * 0.9)
-            pts.append((math.cos(a) * r, math.sin(a) * r, 1.36 - 0.62 * t + 0.05 * math.sin(t * 6 + k)))
-        p.sweep(pts, [0.001, 0.008, 0.014, 0.017, 0.015, 0.011, 0.006, 0.001], lambda t, a, q, k=k: shade("e9cd92" if k == 0 else "9cc4ea", 0.70 * math.sin(math.pi * t) ** 0.7 + 0.02),
-                "halo", seg=7, sub=3, flat=0.22, mat="glow")
-    p.build(parent=rig)
-
-    action(rig, "hover", 48, {
-        "core": [(0, (0, 0, 0)), (24, (0.06, 0, 0.2)), (48, (0, 0, 0))],
-        "halo": [(0, (0, 0, 0)), (24, (0.12, 0.08, math.pi)), (48, (0, 0, TAU))],
-    }, loc={
-        "core": [(0, (0, 0, 0)), (24, (0, 0, 0.18)), (48, (0, 0, 0))],
-    })
-
-    action(rig, "rise", 36, {
-        "core": [(0, (0, 0, 0)), (18, (0, 0, math.pi)), (36, (0, 0, TAU))],
-        "halo": [(0, (0, 0, 0)), (18, (0.25, 0, -math.pi)), (36, (0, 0, -TAU))],
-    }, loc={
-        "core": [(0, (0, 0, 0)), (18, (0, 0, 0.45)), (36, (0, 0, 0.08))],
-    })
-
-    export("spirit.glb", animations=True)
-    compact(os.path.join(out_dir(), "spirit.glb"))
-
-
-# ---------------------------------------------------------------------------
-# 3. OAK HILL RAVEN â€” perched sentinel on gates and monuments
+# OAK HILL RAVEN - perched sentinel on gates and monuments
 # ---------------------------------------------------------------------------
 
 RAVEN_BONES = [
@@ -168,5 +100,4 @@ def build_raven():
 
 
 if __name__ == "__main__":
-    build_spirit()
     build_raven()

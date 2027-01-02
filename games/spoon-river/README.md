@@ -31,7 +31,7 @@ All 3D models, animations and texture maps are generated reproducibly using head
 
 ```bash
 node games/spoon-river/scripts/build-models.mjs            # everything, about 20 minutes of bakes
-node games/spoon-river/scripts/build-models.mjs villagers  # one part: walker, characters, villagers, textures, cemetery
+node games/spoon-river/scripts/build-models.mjs villagers  # one part: walker, characters, spirits, villagers, textures, cemetery
 ```
 
 **High poly to low poly.** Each monument and prop is one function in `blender/build_cemetery.py` that runs twice: once as a dense sculpt (feathers, braids, courses of stone, chipped edges; up to 230,000 triangles) and once as the light mesh the game draws (a few hundred to 3,000). `blender/kit.py` unwraps the light meshes at an even texel density into one atlas per library and bakes the sculpt onto them: colour without shadows, normals, and a packed map of occlusion, roughness and metal. `blender/sculpts.py` holds the shared ornaments.
@@ -39,7 +39,7 @@ node games/spoon-river/scripts/build-models.mjs villagers  # one part: walker, c
 - `models/tombs.glb` — 12 bespoke monument meshes; `models/props.glb` — oaks, pines, willows, cypresses, lamp posts, fences, benches, landmarks, weeds and candles. The most repeated ones also carry a lighter `<name>__far` stand-in.
 - `models/walker.glb` — 16-bone 1915 lantern-bearer, sculpted from continuous lofted surfaces in `blender/build_walker.py`, with `idle`, `walk`, `read`, `bow` and `sit` animations (with a dynamic Three.js point light tracked to the `lantern` bone).
 - `models/sexton.glb`, `models/widow.glb`, `models/boy.glb` — the three townspeople, tailored on the same body by `blender/build_villagers.py`, with `idle` and `talk`.
-- `models/raven.glb` — 5-bone rigged Oak Hill raven with `idle` and `caw`; `models/spirit.glb` — 3-bone spectral wisp with `hover` and `rise`.
+- `models/raven.glb` — 5-bone rigged Oak Hill raven with `idle` and `caw`; `models/spirit_woman.glb`, `spirit_man.glb` and `spirit.glb` (a hooded shade) — 9-bone spirits with `hover` and `rise`; `src/data/spirits.js` says who waits beside which grave.
 - People and raven keep their colours on the vertices and bake only weave, leather grain, strands, occlusion and polish.
 - `textures/` — the atlases above, plus tiling turf, gravel, bark and stone grain, and the foliage sheet, from `blender/build_textures.py`.
 

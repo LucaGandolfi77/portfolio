@@ -734,7 +734,7 @@ export function createGrass(scene, { terrainHeight, distanceToPath, avoid = () =
         float bend = max(0.0, position.y) * 2.0 * uAmp;
         transformed.x += sway * 0.09 * bend;
         transformed.z += sway * 0.05 * bend;
-        transformed *= 1.0 - smoothstep(18.0, 27.0, distance(ip, cameraPosition.xz));`);
+        transformed *= 1.0 - smoothstep(16.0, 24.0, distance(ip, cameraPosition.xz));`);
   };
   mat.customProgramCacheKey = () => 'spoon-grass-v2';
   leafy(mat);
@@ -749,13 +749,10 @@ export function createGrass(scene, { terrainHeight, distanceToPath, avoid = () =
   const kinds = [[0, 2], [1, 2], [2, 2]];
   const cellOf = new T.InstancedBufferAttribute(new Float32Array(max * 2), 2);
   const col = new T.Color();
-  for (let i = 0; i < max; i++) {
-    const k = i % 29 === 3 ? [3, 2] : i % 43 === 7 ? [0, 3] : kinds[(i * 5 + (i >> 4)) % 3];
-    cellOf.setXY(i, k[0] / 4, k[1] / 4);
-    mesh.setColorAt(i, col.setHSL(0.13 + (i % 5) * 0.012, 0.12, 0.8 + (i % 7) * 0.025));
-  }
+  cellOf.setUsage(T.DynamicDrawUsage);
   geo.setAttribute('aCell', cellOf);
-  mesh.instanceColor.needsUpdate = true;
+  mesh.setColorAt(0, col.set(0xffffff));
+  mesh.instanceColor.setUsage(T.DynamicDrawUsage);
   scene.add(mesh);
 
   const CELL = 8;
@@ -782,17 +779,26 @@ export function createGrass(scene, { terrainHeight, distanceToPath, avoid = () =
           const z = (gz + rnd() - 0.5) * CELL;
           const s = 0.7 + rnd() * 0.8;
           const rot = rnd() * Math.PI;
+          const sort = rnd(), tone = rnd(), tall = 0.8 + rnd() * 0.6;
           if (distanceToPath(x, z) < 1.7 || avoid(x, z)) continue;
           dummy.position.set(x, terrainHeight(x, z) - 0.02, z);
           dummy.rotation.set(0, rot, 0);
-          dummy.scale.set(s, s * (0.8 + rnd() * 0.6), s);
+          dummy.scale.set(s, s * tall, s);
           dummy.updateMatrix();
-          mesh.setMatrixAt(n++, dummy.matrix);
+          mesh.setMatrixAt(n, dummy.matrix);
+          // what grows here belongs to the place, not to the order of drawing: it must be the same plant
+          // every time the cells around the walker are laid out again
+          const plant = sort < 0.035 ? [3, 2] : sort < 0.058 ? [0, 3] : kinds[Math.floor(sort * 997) % 3];
+          cellOf.setXY(n, plant[0] / 4, plant[1] / 4);
+          mesh.setColorAt(n, col.setHSL(0.13 + tone * 0.05, 0.12, 0.8 + ((tone * 7) % 1) * 0.15));
+          n++;
         }
       }
     }
     mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
+    mesh.instanceColor.needsUpdate = true;
+    cellOf.needsUpdate = true;
   }
 
   return {

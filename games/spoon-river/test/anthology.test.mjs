@@ -10,6 +10,7 @@ import {
   MONUMENT_BY_INDEX,
   THREADS,
 } from '../src/data/anthology.js';
+import { SHADES, SPIRIT_POOL, spiritOf, WOMEN } from '../src/data/spirits.js';
 import { buildColliders, resolveMovement, SPAWN_POS, terrainHeight } from '../src/world/layout.js';
 
 test('complete anthology has all 246 entries in book order with valid clues and districts', () => {
@@ -61,4 +62,13 @@ test('all 246 monuments are well spaced and spawn position is unobstructed', () 
   const res = resolveMovement(SPAWN_POS.x, SPAWN_POS.z, cols);
   assert.ok(Math.hypot(res.x - SPAWN_POS.x, res.z - SPAWN_POS.z) < 0.05);
   assert.ok(Number.isFinite(terrainHeight(SPAWN_POS.x, SPAWN_POS.z)));
+});
+
+test('every grave has a spirit of its own kind and the lists name real residents', () => {
+  for (const id of [...WOMEN, ...SHADES]) assert.ok(MONUMENT_BY_ID[id], `unknown resident ${id}`);
+  for (const id of WOMEN) assert.ok(!SHADES.has(id), `${id} is listed twice`);
+  for (const m of MONUMENTS) assert.ok(SPIRIT_POOL.includes(spiritOf(m.id)));
+  assert.equal(spiritOf('anne-rutledge'), 'spirit_woman');
+  assert.equal(spiritOf('benjamin-pantier'), 'spirit_man');
+  assert.equal(spiritOf('the-unknown'), 'spirit');
 });

@@ -85,29 +85,45 @@ export function getMaterial(name, { people = false, rim = 0 } = {}) {
   return sharedMats[key];
 }
 
-let ghost;
-/** Light without a surface: it thins out towards its own edges, so no outline is ever seen. */
+let ghost, ghostVeil;
+/**
+ * A figure made of pale light: brighter along its edges, dissolving towards the ground. Its depth is drawn first
+ * (ghostVeil), so that only the nearest surface shows, never the inside of a face.
+ */
 function spiritMaterial(opacity) {
   if (ghost) return ghost;
-  ghost = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending });
-  ghost.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vFacing;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\n  vFacing = abs(normalize(transformedNormal).z);');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vFacing;')
-      .replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(0.05, 0.95, vFacing);\n#include <opaque_fragment>');
+  const spectral = (params, surface) => {
+    const mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, side: T.DoubleSide, ...params });
+    mat.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vSpiritN;\nvarying vec3 vSpiritV;\nvarying float vTall;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  vSpiritN = transformedNormal; vSpiritV = -mvPosition.xyz; vTall = position.y;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vSpiritN;\nvarying vec3 vSpiritV;\nvarying float vTall;')
+        .replace('#include <opaque_fragment>', `  float whole = smoothstep(0.05, 1.15, vTall);\n${surface}\n#include <opaque_fragment>`);
+    };
+    mat.customProgramCacheKey = () => `spoon-spirit-${mat.colorWrite}`;
+    return mat;
   };
-  ghost.customProgramCacheKey = () => 'spoon-spirit';
+  ghostVeil = spectral({ colorWrite: false }, '  if (whole < 0.25) discard;');
+  ghost = spectral({ opacity, depthWrite: false }, `
+  vec3 sn = normalize(vSpiritN);
+  float rim = pow(1.0 - abs(dot(sn, normalize(vSpiritV))), 2.0);
+  outgoingLight *= vec3(0.72, 0.88, 1.06) * (0.68 + 0.30 * sn.y + 0.18 * sn.x);             // moonlight from above
+  outgoingLight += vec3(0.42, 0.62, 0.95) * rim * 0.6;
+  diffuseColor.a *= whole * (0.72 + 0.28 * rim);`);
   return ghost;
 }
 
 export function dressMaterials(root, { castShadow = true, receiveShadow = true, spiritOpacity = null, rim = 0, people = false } = {}) {
+  const veils = [];
   root.traverse(obj => {
     if (!obj.isMesh) return;
     const matName = obj.material?.name || 'glow';
     if (spiritOpacity !== null && matName === 'glow') {
       obj.material = spiritMaterial(spiritOpacity);
+      obj.renderOrder = 6;
+      veils.push(obj);
     } else {
       obj.material = getMaterial(matName, { people, rim });
     }
@@ -116,6 +132,14 @@ export function dressMaterials(root, { castShadow = true, receiveShadow = true, 
     obj.receiveShadow = receiveShadow && !isGlow;
     if (obj.isSkinnedMesh) obj.frustumCulled = false;
   });
+  for (const obj of veils) {
+    const veil = new T.SkinnedMesh(obj.geometry, ghostVeil);
+    veil.bind(obj.skeleton, obj.bindMatrix);
+    veil.renderOrder = 5;
+    // ten of them, mostly behind the reader: cull them with a sphere that holds every pose
+    for (const o of [obj, veil]) { o.boundingSphere = new T.Sphere(new T.Vector3(0, 0.95, 0), 1.3); o.frustumCulled = true; }
+    obj.parent.add(veil);
+  }
   return root;
 }
 
@@ -137,7 +161,7 @@ export async function loadAnimatedCharacter(name, opts = {}) {
   let currentName = null;
   let oneShotActive = null;
 
-  const play = (clipName, { once = false, fade = 0.22, timeScale = 1.0 } = {}) => {
+  const play = (clipName, { once = false, fade = 0.22, timeScale = 1.0, weight = 1 } = {}) => {
     const act = actions[clipName];
     if (!act) return;
     act.timeScale = timeScale;
@@ -147,7 +171,7 @@ export async function loadAnimatedCharacter(name, opts = {}) {
       act.reset();
       act.setLoop(T.LoopOnce, 1);
       act.clampWhenFinished = false;
-      act.setEffectiveWeight(1);
+      act.setEffectiveWeight(weight);      // above 1 the gesture outweighs the clip it plays over
       act.fadeIn(0.12).play();
       return;
     }
