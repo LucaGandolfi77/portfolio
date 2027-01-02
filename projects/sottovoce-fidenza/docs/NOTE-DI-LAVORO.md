@@ -112,6 +112,14 @@ Tutto spento con la grafica bassa (`tier` 0), che resta com'era.
   restano uguali e non sfarfallano. I tombini controllano `uSurf` per non finire sull'erba.
 - `js/render/contact.js`: un solo disegno per tutte le ombre a terra, entro 46 m. Misure in `SIZE`; le auto usano `SPEC`.
 
+## Notte
+
+- Il chiaro di luna è una riga in `lit()` (`moon`), vale per tutti i livelli grafici e non proietta ombre. Cresce con `uNight` tra .45 e 1,
+  così un mezzogiorno di pioggia (`uNight` .2) non cambia.
+- `js/render/glow.js`: un solo disegno additivo per tutti gli aloni. Le posizioni delle lampadine ripetono quelle dei modelli `lantern` e `lamp`
+  in `blender/life.py`: se cambiano lì, vanno cambiate qui. Fari e stop si vedono solo dal loro lato.
+- La luce dei locali sul selciato è una lampada in più per ognuno, aggiunta in `main.js` a `setLamps()`.
+
 ## Persone e auto
 
 - `blender/sculpt.py`: forme come campi di distanza, poi maglia ridotta e riportata sulla forma esatta; ombra e normali sono nei vertici.

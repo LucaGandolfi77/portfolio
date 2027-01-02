@@ -16,6 +16,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 - Carrozzerie, vetri e pozzanghere riflettono le case intorno, non più solo il cielo. Persone, alberi e altre auto non si riflettono.
 - Selciato e asfalto con macchie, crepe, rattoppi, tombini e sporco lungo i muri: il disegno si ripete meno.
 - Ombra morbida dove persone, mezzi, arredi e alberi toccano terra, anche di notte e con la pioggia.
+- Di notte un alone attorno a lampioni, lanterne, insegne dei locali e luci delle auto, più largo con pioggia e nebbia. I locali illuminano il selciato davanti.
 - Un'auto parcheggiata vicino a ogni punto di partenza.
 - Davanti a un'auto i passanti si scansano, e l'auto frena comunque da sola: nessuno si fa male.
 - Dodici figure nuove per i passanti, scolpite con volto, mani, capelli e pieghe degli abiti: dal ragazzo alla nonna, vestite secondo stagione e tempo, con ombrelli e impermeabili sotto la pioggia.
@@ -23,6 +24,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 ### Changed
 
+- Di notte c'è un po' di chiaro di luna: lontano dai lampioni case, auto e persone non sono più quasi nere.
 - Figura in terza persona rifatta; ginocchia, gomiti e fianchi si piegano senza stacchi.
 - Chi pedala muove davvero i pedali e le ruote.
 - La prima visita scarica circa 0,8 MB in più.
