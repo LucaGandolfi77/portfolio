@@ -85,7 +85,7 @@ export class Props {
   live(life, me, dt) {
     const bk = this.b.bike, um = this.b.umbrella, bm = this.b.beam; for (const k of PEOPLE) this.b[k].start(); um.start(); bm.start(); Pair.x = me.x; Pair.z = me.z; bk.n = this.bikeBase; for (const k of FLEET) this.b[k].n = this.b[k].base;
     if (me.k.car && !me.unseen) { this.b[me.kind].put(me.x, me.y, me.z, -me.h, 1, me.paint, me.wheel, me.steer, 1, me.brake > 0.1 ? 2 : 1, [me.tilt, me.nose, 0, 0]); if (this.night) bm.put(me.x, me.y, me.z, -me.h); }
-    for (const a of life.a) {
+    for (const a of life.guest ? [...life.a, life.guest] : life.a) {
       const h = -a.h; if (a.kind === 'car') { this.b[a.m].put(a.x, 0, a.z, h, 1, a.c, (a.roll || 0) / 0.32, a.steer || 0, 1, a.brake ? 2 : 1, [a.tilt || 0, a.nose || 0, 0, 0]); if (this.night) bm.put(a.x, 0, a.z, h); continue; }
       if (a.kind === 'bike') { bk.put(a.x, a.y, a.z, h, a.size, a.bc, (a.roll || 0) / 0.335, 0, 1, a.ph); this.b[a.m].put(a.x, a.y, a.z, h, a.size, a.c, a.ph, 1, 2, 0, a.look4); continue; }
       const go = [a.ph, Math.min(1, a.v / 1.0), 0, a.umbrella ? 2 : a.look > 0 ? 1 : 0, a.look4]; this.b[a.m].put(a.x, a.y, a.z, h, a.size, a.c, ...go); if (a.umbrella && Math.hypot(a.x - me.x, a.z - me.z) < 90) um.put(a.x, a.y, a.z, h, a.size, a.umbrella, ...go);

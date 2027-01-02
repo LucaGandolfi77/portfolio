@@ -8,6 +8,7 @@ Tutte le modifiche rilevanti sono documentate in questo file.
 
 - Le auto parcheggiate si guidano: pulsante o tasto F per salire e scendere, freno a mano, sbandata, retromarcia, urti contro muri e auto, telecamera che segue da dietro, motore, gomme e clacson. Ogni forma d'auto si comporta a modo suo.
 - In auto la carrozzeria si inclina in curva e in frenata, le sbandate lasciano segni e fumo sull'asfalto e lo sterrato alza polvere.
+- Lavoretti, dal pulsante con la bandierina o dal tasto L: consegne con qualsiasi mezzo, corse in taxi e tre gare a tempo con medaglie e record per ogni mezzo. Frecce sulla strada, cerchio luminoso all'arrivo, percorso sulla mappa e guadagni che restano sul dispositivo.
 - Un'auto parcheggiata vicino a ogni punto di partenza.
 - Davanti a un'auto i passanti si scansano, e l'auto frena comunque da sola: nessuno si fa male.
 - Dodici figure nuove per i passanti, scolpite con volto, mani, capelli e pieghe degli abiti: dal ragazzo alla nonna, vestite secondo stagione e tempo, con ombrelli e impermeabili sotto la pioggia.

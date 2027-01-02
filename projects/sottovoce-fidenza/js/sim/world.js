@@ -141,12 +141,12 @@ export class World {
     return best;
   }
   streetName(x, z) { let best = '', bd = 14; for (const s of this.edgeCells.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL)) || []) { if (!s[4].r.n) continue; const [qx, qz] = near2(x, z, s[0], s[1], s[2], s[3]), d = Math.hypot(x - qx, z - qz) - s[4].r.w / 2; if (d < bd) { bd = d; best = s[4].r.n; } } return best; }
-  /** Shortest way between two nodes; pleasant streets cost less. */
-  route(from, to) {
+  /** Shortest way between two nodes; pleasant streets cost less, or with car: streets open to cars. */
+  route(from, to, car = false) {
     const cost = { path: 1, cycleway: 0.8, pedestrian: 0.8, residential: 1, track: 1, footway: 1.5, tertiary: 1.4, secondary: 1.8, primary: 2.4, service: 1.5 }, D = new Map([[from, 0]]), P = new Map(), Q = [[0, from]];
     while (Q.length) {
       let m = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[m][0]) m = i; const [d, n] = Q.splice(m, 1)[0]; if (n === to) break; if (d > D.get(n)) continue;
-      for (const ei of this.nodes[n].e) { const e = this.edges[ei]; if (e.ring && e.a !== n) continue; const o = e.a === n ? e.b : e.a, c = d + e.len * (cost[e.r.k] || 1.2); if (c < (D.get(o) ?? Infinity)) { D.set(o, c); P.set(o, [n, ei]); Q.push([c, o]); } }
+      for (const ei of this.nodes[n].e) { const e = this.edges[ei]; if (e.ring && e.a !== n) continue; const o = e.a === n ? e.b : e.a, c = d + e.len * (car ? CAR_KINDS.has(e.r.k) ? e.r.k === 'service' ? 1.8 : 1 : 6 : cost[e.r.k] || 1.2); if (c < (D.get(o) ?? Infinity)) { D.set(o, c); P.set(o, [n, ei]); Q.push([c, o]); } }
     }
     if (!P.has(to) && from !== to) return null;
     const out = []; for (let n = to; n !== from;) { const [q, ei] = P.get(n); out.unshift({ e: this.edges[ei], from: q, to: n }); n = q; } return out;

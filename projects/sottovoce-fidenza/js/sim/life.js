@@ -27,6 +27,8 @@ export class Life {
     const s = h(5); o.look4 = [pack(one(this.light ? PALE : LEGS, h(1))), pack(one(OLD.has(k) && h(6) < 0.85 ? GREY : HAIR, h(2))), pack(one(SECOND, h(3))), (s < 0.34 ? 0 : s < 0.66 ? 1 : s < 0.84 ? 2 : s < 0.91 ? 3 : s < 0.96 ? 4 : 5) + 0.02 + h(4) * 0.95];
     if (k === 'rain') o.c = one(WATERPROOF, h(7)); if (this.wet && k !== 'rain' && o.kind === 'walk') o.umbrella = one(UMBRELLA, h(8)); return o;
   }
+  /** Somebody waiting at the kerb: where from a job, clothes from this hour and weather. */
+  call(at) { if (!at) { this.guest = null; return; } if (this.guest?.at === at) return; this.guest = this.dress({ at, kind: 'walk', m: one(this.cast.filter((k) => k !== 'kid' && k !== 'boy'), at.q), c: this.#coat(at.q), q: at.q, x: at.x, z: at.z, h: at.h, y: this.w.groundY(at.x, at.z), v: 0, ph: 0, look: 1 }); }
   #coat(q) { const a = this.light ? LIGHT : COATS; return a[Math.floor(q * 997) % a.length]; }
   #pick(kind, x, z, r0, r1) {
     for (let k = 0; k < 14; k++) { const a = this.rnd() * 6.283, d = r0 + this.rnd() * (r1 - r0), e = this.w.nearestEdge(x + Math.cos(a) * d, z + Math.sin(a) * d, (e) => this.#ok(kind, e)); if (e && Math.hypot(e.x - x, e.z - z) > r0 * 0.8 && e.e.len > 12) return e; } return null;
@@ -57,6 +59,7 @@ export class Life {
       a.d += a.v * dt * (a.kind === 'walk' ? 1 : Math.max(0.3, Math.cos(turn))); const lag = Math.hypot(this.#aim(a, 0).x - a.x, this.#aim(a, 0).z - a.z); if (lag > (a.kind === 'car' ? 5 : 3)) a.d -= a.v * dt * 0.8; if (a.d >= a.e.len - 0.1) this.#next(a); a.ph += a.v * dt * (a.kind === 'walk' ? 4.3 / a.size : 1.6); a.y = this.w.groundY(a.x, a.z);
       if (md < (wheel ? 60 : 40)) { if (a.kind === 'car') { for (const q of [-1.2, 0, 1.2]) this.w.obstacles.push({ x: a.x + nx * q, z: a.z + nz * q, r: 0.9, a }); } else this.w.obstacles.push({ x: a.x, z: a.z, r: 0.28, who: true }); }
     }
+    if (this.guest && Math.hypot(this.guest.x - me.x, this.guest.z - me.z) < 50) this.w.obstacles.push({ x: this.guest.x, z: this.guest.z, r: 0.3, who: true });
     for (const s of this.sit) if (Math.hypot(s.x - me.x, s.z - me.z) < (wheel ? 50 : 20)) this.w.obstacles.push({ x: s.x, z: s.z, r: 0.3, who: true });
     this.#train(dt, me);
   }

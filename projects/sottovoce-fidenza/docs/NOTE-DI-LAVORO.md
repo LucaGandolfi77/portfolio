@@ -50,6 +50,15 @@ Formato `.svm` descritto in `blender/kit.py` e `js/render/models.js`.
 - In `cars.py` lo specchietto sinistro esce con il numero di parte sbagliato (255); `mount()` lo rimette a 0.
 - Gli altri mezzi non cambiano.
 
+## Lavoretti
+
+- `js/sim/jobs.js`: regole senza grafica. `way()` è la strada fra due punti qualsiasi, `course()` una gara con le sue porte, `Jobs` lo stato.
+  I passi (`step`): `pick`, `drop`, `line`, `count`, `run`, `done`; `goal` è dove andare adesso. Chi fa il taxi senza auto ha per `goal` l'auto più vicina.
+- Le mete stanno solo nel pezzo più grande della rete per auto (`#net`): oltre la ferrovia ce n'è un altro, e il sottopasso non c'è.
+- Medaglie: `GOLD` è la velocità media dell'oro per mezzo, tarata su un guidatore automatico che prende l'argento. Cambiarla svuota di senso i record.
+- `js/render/beacon.js` disegna colonna, cerchio e frecce; `life.call()` mette chi aspetta il taxi. Partire da un altro luogo lascia il lavoro.
+- Nel salvataggio: `purse` (euro) e `best` (`gara.mezzo`: secondi).
+
 ## Strade ed erba
 
 - Due superfici alla stessa quota e con immagine diversa sfarfallano. In `ground.js` asfalto e strisce prendono l'immagine dalla posizione
