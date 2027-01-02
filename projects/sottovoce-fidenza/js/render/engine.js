@@ -20,7 +20,7 @@ export class Engine {
   setLamps(l) { U.uLamp.value.dispose(); U.uLamp.value = raster(lampRaster(l), this.world.kw, this.world.kh, T.RGBAFormat, T.LinearFilter); }
   setDay(season, hour, weather) {
     const d = this.day = daylight(season, hour, weather), v = (u, a) => U[u].value.set(...a); v('uSun', d.dir); v('uSunCol', d.sun); v('uZen', d.zen); v('uHor', d.hor); v('uBounce', d.bounce); v('uFog', d.fog); U.uFogD.value = d.fogD; U.uFogH.value = d.fogH; U.uWet.value = d.wet; U.uNight.value = d.night; U.uExp.value = d.exp; U.uSat.value = d.sat; U.uFrost.value = d.frost; U.uGreen.value = d.green; this.skyU.uCloud.value = d.cloud; this.skyU.uDisc.value = d.disc;
-    shadeRaster(this.world.sky, d.dir, this.shade); U.uShade.value.needsUpdate = true; this.sunny = d.deg > 0.5 && (d.sun[0] > 0.25); return d;
+    shadeRaster(this.world.sky, d.dir, this.shade); U.uShade.value.needsUpdate = true; this.mirror?.stale(); this.sunny = d.deg > 0.5 && (d.sun[0] > 0.25); return d;
   }
   #shadow(x, y, z, hx, hz) {
     if (!this.sunny) { U.uShOn.value = 0; return; } U.uShOn.value = 1; const c = this.shCam, R = this.shR, cx = x + hx * R * 0.55, cz = z + hz * R * 0.55, s = U.uSun.value; c.left = c.bottom = -R; c.right = c.top = R; c.updateProjectionMatrix();
@@ -30,7 +30,7 @@ export class Engine {
     const swap = [], hide = []; this.scene.traverse((o) => { if (!o.isMesh || !o.visible) return; const m = o.userData.depth || this.depthFor?.(o); if (m) { swap.push([o, o.material]); o.material = m; } else { hide.push(o); o.visible = false; } });
     const keep = U.uShMap.value; U.uShMap.value = null; this.r.setRenderTarget(this.shRT); this.r.clear(); this.r.render(this.scene, c); this.r.setRenderTarget(null); U.uShMap.value = keep; for (const [o, m] of swap) o.material = m; for (const o of hide) o.visible = true;
   }
-  render(x, z, h) { this.r.info.reset(); this.#shadow(x, 0, z, Math.sin(h), -Math.cos(h)); this.r.render(this.scene, this.cam); }
+  render(x, z, h) { this.r.info.reset(); U.uRich.value = this.tier ? 1 : 0; this.#shadow(x, 0, z, Math.sin(h), -Math.cos(h)); this.mirror?.update(x, z); this.r.render(this.scene, this.cam); }
   /** Keeps the frame time in check by changing the resolution, never the town. If a smaller picture does not help
    *  (a phone saving battery holds everything at 30), the sharp one comes back and we stop trying for a while. */
   pace(dt) {

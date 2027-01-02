@@ -39,7 +39,8 @@ export class World {
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const k = x * 100003 + z; let a = map.get(k); if (!a) map.set(k, a = []); a.push(s); }
   }
   addSeg(ax, az, bx, bz, kind) { this.hashSeg(this.cells, [ax, az, bx, bz, kind], 0.6); }
-  addCircle(x, z, r) { const k = Math.floor(x / CELL) * 100003 + Math.floor(z / CELL); let a = this.circles.get(k); if (!a) this.circles.set(k, a = []); a.push([x, z, r]); }
+  addCircle(x, z, r) { const k = Math.floor(x / CELL) * 100003 + Math.floor(z / CELL); let a = this.circles.get(k); if (!a) this.circles.set(k, a = []); const c = [x, z, r]; a.push(c); return c; }
+  dropCircle(c) { const a = this.circles.get(Math.floor(c[0] / CELL) * 100003 + Math.floor(c[1] / CELL)), i = a ? a.indexOf(c) : -1; if (i >= 0) a.splice(i, 1); }
   #porta() { // two solid piers and an open passage between them
     const p = PORTA.p, along = [p[2] - p[0], p[3] - p[1]], L = Math.hypot(...along), u = along.map((v) => v / L), s = (L - PORTA.gap) / 2;
     const q = (i, d) => [p[i] + u[0] * d, p[i + 1] + u[1] * d];
@@ -116,6 +117,10 @@ export class World {
     for (const s of this.edgeCells.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL)) || []) { if (ok && !ok(s[4])) continue; const [qx, qz, t] = near2(x, z, s[0], s[1], s[2], s[3]), d = Math.hypot(x - qx, z - qz) + (see && !this.clear(x, z, qx, qz) ? 40 : 0); if (!best || d < best.d) best = { e: s[4], d, x: qx, z: qz, i: s[5], t }; }
     return best;
   }
+  /** True on a carriageway laid over the ground, or on the pavement beside it (the strips of render/ground.js). */
+  paved(x, z) {
+    for (const s of this.edgeCells.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL)) || []) { const r = s[4].r; if (r.centre || r.k === 'footway' || r.k === 'path' || r.k === 'track') continue; const [qx, qz] = near2(x, z, s[0], s[1], s[2], s[3]), dx = x - qx, dz = z - qz, d = Math.hypot(dx, dz), h = r.w / 2; if (d < h + 0.12) return true; if (d < h + 1.75 && r.k !== 'service' && CAR_KINDS.has(r.k) && this.surfaceAt(qx + dx / d * (h + 0.9), qz + dz / d * (h + 0.9)) === SURF.walk) return true; } return false;
+  }
   /** True if nothing solid stands between two points. */
   clear(ax, az, bx, bz) {
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (CELL / 2)));
@@ -136,12 +141,12 @@ export class World {
     return best;
   }
   streetName(x, z) { let best = '', bd = 14; for (const s of this.edgeCells.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL)) || []) { if (!s[4].r.n) continue; const [qx, qz] = near2(x, z, s[0], s[1], s[2], s[3]), d = Math.hypot(x - qx, z - qz) - s[4].r.w / 2; if (d < bd) { bd = d; best = s[4].r.n; } } return best; }
-  /** Shortest way between two nodes; pleasant streets cost less. */
-  route(from, to) {
+  /** Shortest way between two nodes; pleasant streets cost less, or with car: streets open to cars. */
+  route(from, to, car = false) {
     const cost = { path: 1, cycleway: 0.8, pedestrian: 0.8, residential: 1, track: 1, footway: 1.5, tertiary: 1.4, secondary: 1.8, primary: 2.4, service: 1.5 }, D = new Map([[from, 0]]), P = new Map(), Q = [[0, from]];
     while (Q.length) {
       let m = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[m][0]) m = i; const [d, n] = Q.splice(m, 1)[0]; if (n === to) break; if (d > D.get(n)) continue;
-      for (const ei of this.nodes[n].e) { const e = this.edges[ei]; if (e.ring && e.a !== n) continue; const o = e.a === n ? e.b : e.a, c = d + e.len * (cost[e.r.k] || 1.2); if (c < (D.get(o) ?? Infinity)) { D.set(o, c); P.set(o, [n, ei]); Q.push([c, o]); } }
+      for (const ei of this.nodes[n].e) { const e = this.edges[ei]; if (e.ring && e.a !== n) continue; const o = e.a === n ? e.b : e.a, c = d + e.len * (car ? CAR_KINDS.has(e.r.k) ? e.r.k === 'service' ? 1.8 : 1 : 6 : cost[e.r.k] || 1.2); if (c < (D.get(o) ?? Infinity)) { D.set(o, c); P.set(o, [n, ei]); Q.push([c, o]); } }
     }
     if (!P.has(to) && from !== to) return null;
     const out = []; for (let n = to; n !== from;) { const [q, ei] = P.get(n); out.unshift({ e: this.edges[ei], from: q, to: n }); n = q; } return out;

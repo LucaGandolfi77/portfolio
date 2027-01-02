@@ -4,6 +4,7 @@
  */
 import { SURF, FEEL } from './world.js';
 import { MODES } from './modes.js';
+import { drive, SPEC } from './drive.js';
 const G = 9.81, STEP = 1 / 120;
 export const CRUISE = MODES.bike.cruise, FAST = MODES.bike.fast, MAX_LEAN = MODES.bike.lean;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -13,14 +14,16 @@ export class Ride {
   constructor(world, at = { x: -300, z: 0, h: 1.4 }, mode = 'bike') { this.world = world; this.mode = mode; this.k = MODES[mode]; this.place(at); }
   /** Changes vehicle on the spot. From the air you come down first. */
   ride(mode) { if (!MODES[mode] || this.alt > 1.5 && mode !== 'jet') return false; this.mode = mode; this.k = MODES[mode]; const { x, z, h, dist } = this; this.place({ x, z, h }); this.dist = dist; return true; }
+  /** Takes the wheel of a car of this shape and colour (see Garage in drive.js). */
+  board(kind, at, paint) { const { dist } = this; this.mode = 'car'; this.kind = kind; this.paint = paint; this.k = SPEC[kind]; this.place(at); this.dist = dist; }
   place({ x, z, h = 0 }) {
-    Object.assign(this, { x, z, h, v: 0, steer: 0, lean: 0, crank: 0, wheel: 0, dist: 0, y: 0, vy: 0, pitch: 0, shake: 0, bump: 0, brake: 0, pedal: 0, coasting: false, yawRate: 0, acc: 0, foot: true, squeal: 0, alt: 0, air: false, thrust: 0, engine: 0, idle: 0 });
+    Object.assign(this, { x, z, h, v: 0, steer: 0, lean: 0, crank: 0, wheel: 0, dist: 0, y: 0, vy: 0, pitch: 0, shake: 0, bump: 0, brake: 0, pedal: 0, coasting: false, yawRate: 0, acc: 0, foot: true, squeal: 0, alt: 0, air: false, thrust: 0, engine: 0, idle: 0, slip: 0, skid: 0, load: 0, jolt: 0, scrape: 0, sore: 0, tilt: 0, tiltV: 0, nose: 0, noseV: 0, push: 0 });
     this.surf = this.world.surfaceAt(x, z); this.y = this.world.groundY(x, z); this.events = [];
   }
   /** input: steer -1..1, pedal 0..1 (over 1 = hurry), brake 0..1, back: bool */
   update(dt, input) {
     this.acc = Math.min(this.acc + dt, 0.1);
-    while (this.acc >= STEP) { this.acc -= STEP; if (this.k.wheels) this.#step(STEP, input); else if (this.mode === 'jet' && (this.air || input.up > 0)) this.#fly(STEP, input); else this.#walk(STEP, input); }
+    while (this.acc >= STEP) { this.acc -= STEP; if (this.k.car) drive(this, STEP, input); else if (this.k.wheels) this.#step(STEP, input); else if (this.mode === 'jet' && (this.air || input.up > 0)) this.#fly(STEP, input); else this.#walk(STEP, input); }
   }
   #step(dt, inp) {
     const s = clamp(inp.steer || 0, -1, 1), pedal = clamp(inp.pedal || 0, 0, 1.3), brake = clamp(inp.brake || 0, 0, 1);

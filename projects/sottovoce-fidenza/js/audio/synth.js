@@ -2,6 +2,7 @@
  * Every sound of the ride, computed from scratch: no recordings, original tunes.
  * Pure functions (name -> samples), so they run in a worker and can be checked in Node.
  */
+import { tune } from './tunes.js';
 export const RATE = 24000;
 const { sin, cos, PI, exp, abs, floor, max, min, pow, random } = Math, TAU = PI * 2;
 const rnd = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -40,7 +41,13 @@ export const MAKE = {
   moped() { const b = buf(1), r = rnd(43); for (let k = 0; k < 24; k++) { const g = 0.75 + r() * 0.25; strike(b, k / 24, 92, [[1, 0.8 * g, 0.012], [2.7, 0.6 * g, 0.008], [6.4, 0.3 * g, 0.004], [13, 0.12 * g, 0.002]], 1, 0.0008); } const n = band(noise(1, 44), 700, 0.7); for (let i = 0; i < b.length; i++) b[i] += n[i] * 0.10 * (0.5 + 0.5 * sin(TAU * 24 * i / RATE)); return level(low(b, 2600), 0.7); },
   kick() { const b = buf(1); for (const [f, g] of [[180, 0.5], [360, 0.35], [540, 0.12], [1080, 0.10], [1620, 0.04]]) for (let i = 0; i < b.length; i++) b[i] += sin(TAU * f * i / RATE) * g * (1 + 0.15 * sin(TAU * 6 * i / RATE)); return level(b, 0.5); },
   jet() { const n = noise(3, 45), b = band(n, 240, 0.5); band(n, 900, 0.6, b, 0.5); band(n, 3200, 0.7, b, 0.16); for (let i = 0; i < b.length; i++) b[i] *= 0.85 + 0.15 * sin(TAU * 11 * i / RATE); return level(loop(b), 0.75); },
+  /* four cylinders at 24 turns a second, and rubber crying on asphalt */
+  motor() { const b = buf(1), r = rnd(47); for (let k = 0; k < 48; k++) { const g = 0.8 + (k % 4 === 0 ? 0.2 : 0) + r() * 0.08; strike(b, k / 48, 74, [[1, g, 0.016], [2.1, 0.55 * g, 0.010], [4.3, 0.22 * g, 0.005], [9.2, 0.07 * g, 0.002]], 1, 0.0012); } const n = low(noise(1, 48), 1400); for (let i = 0; i < b.length; i++) b[i] += n[i] * 0.16; return level(low(b, 1900), 0.7); },
+  skid() { const t = 1.6, n = noise(t, 49), b = band(n, 1050, 9); band(n, 1340, 12, b, 0.8); band(n, 2150, 10, b, 0.35); band(n, 500, 1.2, b, 0.10); return level(loop(b, 0.2), 0.7); },
+  crash() { const b = buf(0.7), n = noise(0.7, 50); strike(b, 0, 68, [[1, 1, 0.07], [2.3, 0.6, 0.05]]); strike(b, 0.004, 410, [[1, 0.35, 0.07], [1.47, 0.3, 0.05], [2.71, 0.25, 0.04], [4.13, 0.15, 0.03]]); for (let i = 0; i < b.length; i++) b[i] += n[i] * 0.55 * exp(-i / RATE * 24); return level(low(b, 3200), 0.8); },
   horn() { const b = buf(0.42); let p = 0; for (let i = 0; i < b.length; i++) { p += 415 / RATE; const e = min(1, i / 300) * min(1, (b.length - i) / 900); b[i] = Math.tanh((sin(TAU * p) + 0.5 * sin(TAU * p * 2) + 0.35 * sin(TAU * p * 3)) * 1.6) * e * (0.85 + 0.15 * sin(TAU * p / 8)); } return level(band(b, 1100, 0.6), 0.6); },
+  siren() { const b = buf(1.06); let p = 0; for (let i = 0; i < b.length; i++) { const t = i / RATE, n = t < 0.53 ? 0 : 1; p += (n ? 588 : 441) / RATE; const q = t - n * 0.53, e = min(1, q / 0.02) * min(1, (0.53 - q) / 0.03); b[i] = Math.tanh((sin(TAU * p) + 0.4 * sin(TAU * p * 2) + 0.2 * sin(TAU * p * 3)) * 1.3) * max(0, e); } return level(low(b, 2400), 0.6); },
+  dial() { const b = noise(0.6, 53), h = band(b, 1900, 0.8); let p = 0; for (let i = 0; i < h.length; i++) { const t = i / RATE; p += TAU * (700 + 1500 * abs(sin(t * 9))) / RATE; h[i] = (h[i] * 0.8 + sin(p) * 0.18) * min(1, t * 60) * min(1, (0.6 - t) * 7); } return level(h, 0.6); },
   /* ---- the town */
   murmur() { // several people talking at once, no words
     const b = buf(9), V = [[118, 0], [205, 1], [135, 2], [188, 3]]; for (const [f0, s] of V) {
@@ -67,4 +74,5 @@ export const MAKE = {
   steps() { const b = buf(2.2); for (let k = 0; k < 4; k++) { strike(b, 0.05 + k * 0.54, 210, [[1, 0.5, 0.012], [4.4, 0.4, 0.006], [9, 0.2, 0.003]], k % 2 ? 0.8 : 1); } return level(room(b, 0.2, 0.2), 0.5); },
   kitchen() { const b = buf(8), r = rnd(23); for (let k = 0; k < 12; k++) { const f = 900 + r() * 2400; strike(b, r() * 7, f, [[1, 0.5, 0.05], [2.8, 0.35, 0.03], [5.3, 0.15, 0.015]], 0.3 + r() * 0.7, 0.0005); } const n = band(noise(8, 24), 5200, 0.7); for (let i = 0; i < b.length; i++) b[i] += n[i] * 0.05; return level(room(b, 0.3, 0.2), 0.6); },
 };
-export const synth = (name) => MAKE[name]();
+/** 'tune:id' is what a station of the car radio plays. */
+export const synth = (name) => name.startsWith('tune:') ? tune(name.slice(5), RATE) : MAKE[name]();
